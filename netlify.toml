@@ -1,0 +1,7 @@
+[build]
+  command = "next build"
+  publish = ".next"
+
+[build.environment]
+  # Next.js 16 Node 20.9+ talab qiladi; LTS ga qotirib qo'yamiz
+  NODE_VERSION = "22"

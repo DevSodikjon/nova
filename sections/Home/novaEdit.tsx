@@ -7,7 +7,7 @@ export default function NovaEdit() {
       <div className="container grid grid-cols-1 gap-8 lg:grid-cols-2 lg:items-center lg:gap-16">
         <div className="relative aspect-[4/3] w-full overflow-hidden rounded-md lg:aspect-[16/11]">
           <Image
-            src="/images/novaEdit.svg"
+            src="/Images/novaEdit.svg"
             alt="Two women in tailored cream suits walking through an arched stone colonnade"
             fill
             sizes="(min-width: 1024px) 50vw, 100vw"

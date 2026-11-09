@@ -200,7 +200,7 @@ export default function RegisterPage() {
         {/* Right: image with benefits card, hidden on mobile/tablet */}
         <div className="relative hidden lg:block">
           <Image
-            src="/images/register_image.svg"
+            src="/Images/register_image.svg"
             alt="Two women laughing together in a bright, plant-filled living room"
             fill
             sizes="50vw"

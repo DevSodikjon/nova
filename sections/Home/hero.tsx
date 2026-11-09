@@ -7,7 +7,7 @@ export default function Hero() {
     <section className="relative h-screen min-h-[600px] w-full overflow-hidden">
       <div className="container">
         <img
-          src="/images/Hero_image.svg"
+          src="/Images/Hero_image.svg"
           alt="Model standing beside a floor-to-ceiling window overlooking the coast"
           className="absolute inset-0 h-full w-full object-cover "
         />

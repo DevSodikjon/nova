@@ -36,7 +36,7 @@ export default function LoginPage() {
         <div className="grid grid-cols-1 overflow-hidden lg:grid-cols-2 lg:min-h-[640px]">
           <div className="relative hidden lg:block">
             <Image
-              src="/images/login_image.svg"
+              src="/Images/login_image.svg"
               alt="Woman in a grey turtleneck and trousers standing beside a travertine arch"
               fill
               sizes="50vw"
