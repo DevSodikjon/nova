@@ -8,9 +8,11 @@ import ProfileDetails from "@/components/Account/profileDetails";
 import DefaultAddress from "@/components/Account/defaultAddress";
 import RecentOrder from "@/components/Account/recentOrder";
 import SavedForLater from "@/components/Account/savedForLater";
+import BackendStatus from "@/components/Account/backendStatus";
 import { BoxIcon, HeartIcon, PinIcon } from "@/components/Account/icons";
 
 import { useShop } from "@/context/shopContext";
+import { useMe } from "@/lib/me";
 import { product } from "@/data/products";
 import { getStockStatus } from "@/lib/stock";
 
@@ -29,9 +31,13 @@ function greeting() {
 
 export default function AccountPage() {
   const { user } = useAuth();
+  const { me, loading: meLoading, error: meError, reload } = useMe();
 
-  const fullName = user?.displayName ?? "Guest";
+  // Ism-familiya endi backend'dan keladi; Firebase displayName zaxira variant
+  const fullName = me?.user.fullName || user?.displayName || "Guest";
   const firstName = fullName.split(" ")[0];
+  const email = me?.user.email ?? user?.email ?? "";
+
   const memberSince = user?.metadata.creationTime
     ? new Date(user.metadata.creationTime).toLocaleDateString("en-US", {
         month: "long",
@@ -45,6 +51,24 @@ export default function AccountPage() {
     return p && getStockStatus(p) === "Low stock";
   }).length;
 
+  // Buyurtmalar va manzillar backend'dan. Wishlist hali localStorage'da —
+  // u ko'chirilmaguncha brauzerdagi ro'yxat haqiqiy manba bo'lib qoladi.
+  function statValue(key: (typeof accountStats)[number]["key"]): number {
+    if (key === "saved") return wishlist.length;
+    if (!me) return 0;
+    return key === "orders" ? me.stats.orders : me.stats.addresses;
+  }
+
+  function statNote(stat: (typeof accountStats)[number]): string {
+    if (stat.key === "saved") return `${lowCount} low in stock`;
+    if (meLoading) return "loading…";
+    if (!me) return "unavailable";
+    if (stat.key === "orders") {
+      return me.stats.orders === 0 ? "No orders yet" : `${me.stats.orders} total`;
+    }
+    return me.stats.addresses === 0 ? "None saved yet" : `${me.stats.addresses} on file`;
+  }
+
   return (
     <AccountShell
       title={`${greeting()}, ${firstName}.`}
@@ -56,20 +80,22 @@ export default function AccountPage() {
       }
     >
       <div className="flex flex-col gap-6">
+        <BackendStatus me={me} loading={meLoading} error={meError} onRetry={reload} />
+
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {accountStats.map((s) => (
             <StatCard
               key={s.key}
               icon={statIcons[s.key]}
-              value={s.key === "saved" ? wishlist.length : s.value}
+              value={statValue(s.key)}
               label={s.label}
-              note={s.key === "saved" ? `${lowCount} low in stock` : s.note}
+              note={statNote(s)}
             />
           ))}
         </div>
 
         <div className="grid gap-6 md:grid-cols-2">
-          <ProfileDetails fullName={fullName} email={user?.email ?? ""} />
+          <ProfileDetails fullName={fullName} email={email} />
           <DefaultAddress />
         </div>
 

@@ -1,10 +1,10 @@
 "use client";
 
 import { useMemo } from "react";
-import type { Variant } from "@/data/products";
+import type { CatalogVariant } from "@/lib/catalog";
 
 type SizeColorSelectorProps = {
-  variants: Variant[];
+  variants: CatalogVariant[];
   color: string;
   size: string | null;
   onColorChange: (color: string) => void;

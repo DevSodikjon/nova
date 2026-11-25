@@ -1,8 +1,17 @@
 import Link from "next/link";
 import ProductCard from "@/components/Cards/productCard";
-import { product } from "@/data/products";
+import { getProducts } from "@/lib/catalog";
 
-export default function Product() {
+export default async function Product() {
+  // Eng yangi 4 mahsulot. Backend javob bermasa bo'lim butunlay chiqmaydi —
+  // bosh sahifa shu sababli qulamasligi kerak.
+  let products;
+  try {
+    ({ products } = await getProducts("sort=new&limit=4"));
+  } catch {
+    return null;
+  }
+
   return (
     <section className="bg-[#faf8f3] py-20 sm:py-20">
       <div className="container">
@@ -25,8 +34,8 @@ export default function Product() {
         </div>
 
         <div className="mt-8 sm:mt-10 grid w-full grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-8">
-          {product.slice(0, 4).map((product) => (
-            <ProductCard key={product.id} {...product} />
+          {products.map((p) => (
+            <ProductCard key={p.id} {...p} />
           ))}
         </div>
 

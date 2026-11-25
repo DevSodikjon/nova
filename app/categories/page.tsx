@@ -1,16 +1,22 @@
 import Link from "next/link";
 import CategoryCard from "@/components/Categories/CategoryCard";
-// import ShopByMood from "@/components/ShopByMood/ShopByMood"; // yo'lni o'zingizdagiga moslang
-import Newsletter from "@/sections/Home/newsLetter"; // yo'lni o'zingizdagiga moslang
-import { getCategories, type CategoryGroup } from "@/lib/categories";
+import CatalogUnavailable from "@/components/Shop/CatalogUnavailable";
+import { getCategories, CatalogError } from "@/lib/catalog";
 
 export const metadata = { title: "Shop by category — NOVA" };
 
-const groups: CategoryGroup[] = ["Clothing", "Accessories"];
+// Guruhlar ko'rsatish tartibi
+const groups = ["Clothing", "Accessories"];
 
 export default async function CategoriesPage() {
-  const categories = await getCategories();
-  const total = categories.reduce((sum, c) => sum + c.count, 0);
+  let data;
+  try {
+    data = await getCategories();
+  } catch (err) {
+    return <CatalogUnavailable reason={err instanceof CatalogError ? err.message : undefined} />;
+  }
+
+  const { categories, total } = data;
 
   return (
     <>
@@ -52,9 +58,6 @@ export default async function CategoriesPage() {
           })}
         </div>
       </div>
-
-      {/* <ShopByMood / */}
-      {/* <Newsletter /> */}
     </>
   );
 }

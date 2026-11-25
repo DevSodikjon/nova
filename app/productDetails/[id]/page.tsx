@@ -1,34 +1,43 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { product, type Product } from "@/data/products";
+import {
+  getProduct,
+  getProducts,
+  CatalogError,
+  type CatalogProduct,
+} from "@/lib/catalog";
 import ProductGallery from "@/components/Products/ProductGallery";
 import ProductPurchase from "@/components/Products/ProductPurchase";
 import DetailsAccordion from "@/components/Products/DetailsAccordion";
 import ProductCard from "@/components/Cards/productCard";
+import CatalogUnavailable from "@/components/Shop/CatalogUnavailable";
 
-export default async function ProductDetails({ params }: { params: Promise<{ id: string }> }) {
+export default async function ProductDetails({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
   const { id } = await params;
-  const item = product.find((p) => p.id === id);
 
-  if (!item) notFound();
+  let data: { product: CatalogProduct; related: CatalogProduct[] } | null;
+  try {
+    data = await getProduct(id);
+  } catch (err) {
+    return <CatalogUnavailable reason={err instanceof CatalogError ? err.message : undefined} />;
+  }
 
-  const mainCategory = item.category.split("·")[0].trim();
+  // Backend 404 bergan — Next'ning not-found sahifasi chiqadi
+  if (!data) notFound();
 
-  // 1) Qo'lda tanlangan to'plam
-  const curated = (item.consideredTogether ?? [])
-    .map((cid) => product.find((p) => p.id === cid))
-    .filter((p): p is Product => Boolean(p));
+  const item = data.product;
 
-  // 2) Zaxira: har bir boshqa kategoriyadan bittadan
-  const seen = new Set<string>([mainCategory]);
-  const fallback = product.filter((p) => {
-    const cat = p.category.split("·")[0].trim();
-    if (p.id === item.id || seen.has(cat)) return false;
-    seen.add(cat);
-    return true;
-  });
-
-  const related = (curated.length > 0 ? curated : fallback).slice(0, 4);
+  // consideredTogether bo'sh bo'lsa, katalogdan bir nechta mahsulot ko'rsatamiz
+  let related = data.related;
+  if (related.length === 0) {
+    const { products } = await getProducts("limit=5");
+    related = products.filter((p) => p.id !== item.id);
+  }
+  related = related.slice(0, 4);
 
   return (
     <div className="bg-[#f4f1ea] py-8 sm:py-12">
@@ -36,8 +45,11 @@ export default async function ProductDetails({ params }: { params: Promise<{ id:
         <nav className="flex items-center gap-2 text-sm text-[#6b6b63]">
           <Link href="/" className="hover:text-black">Home</Link>
           <span>/</span>
-          <Link href={`/shop?category=${encodeURIComponent(mainCategory)}`} className="hover:text-black">
-            {mainCategory}
+          <Link
+            href={`/shop?category=${encodeURIComponent(item.categoryName)}`}
+            className="hover:text-black"
+          >
+            {item.categoryName}
           </Link>
           <span>/</span>
           <span className="font-medium text-black">{item.name}</span>

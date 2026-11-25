@@ -3,50 +3,47 @@ import Link from "next/link";
 import ProductCard from "@/components/Cards/productCard";
 import ShopFilters from "@/components/Shop/ShopFilters";
 import Pagination from "@/components/Shop/Pagination";
-import { product } from "@/data/products";
-import { categoryOf, getCategories } from "@/lib/categories";
-import {
-  parseFilters,
-  filterProducts,
-  parseSort,
-  sortProducts,
-} from "@/lib/shop";
 import SortSelect from "@/components/Shop/SortSelect";
+import CatalogUnavailable from "@/components/Shop/CatalogUnavailable";
+import {
+  getProducts,
+  getCategories,
+  getFilters,
+  buildProductQuery,
+  parseSort,
+  CatalogError,
+} from "@/lib/catalog";
 
-const PER_PAGE = 9;
+type SearchParams = Record<string, string | string[] | undefined>;
 
 export default async function ShopPage({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<SearchParams>;
 }) {
   const sp = await searchParams;
-  const category = typeof sp.category === "string" ? sp.category : undefined;
 
-  const categories = await getCategories();
-  // Noto'g'ri nom yozilsa (masalan ?category=xyz), filtr ishlamaydi va hammasi chiqadi
-  const activeCategory = categories.find((c) => c.name === category)?.name;
+  // Filtrlash, tartiblash va betlash — hammasi serverda bajariladi.
+  // Oldin butun katalog brauzerga yuborilib, JS'da filtrlanardi.
+  const query = buildProductQuery(sp);
 
-  // 1) kategoriya, 2) qidiruv/narx/size/color
-  const byCategory = activeCategory
-    ? product.filter((p) => categoryOf(p) === activeCategory)
-    : product;
-  const sort = parseSort(sp);
-  const filtered = sortProducts(
-    filterProducts(byCategory, parseFilters(sp)),
-    sort,
-  );
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
-  const current = Math.min(Math.max(1, Number(sp.page) || 1), totalPages);
-  const start = (current - 1) * PER_PAGE;
-  const pageItems = filtered.slice(start, start + PER_PAGE);
-
-  // Pagination'da page'dan boshqa barcha filterlar saqlanib qolsin
-  const rest = new URLSearchParams();
-  for (const [k, v] of Object.entries(sp)) {
-    if (k !== "page" && typeof v === "string" && v) rest.set(k, v);
+  let data;
+  try {
+    data = await Promise.all([getProducts(query), getCategories(), getFilters()]);
+  } catch (err) {
+    return <CatalogUnavailable reason={err instanceof CatalogError ? err.message : undefined} />;
   }
+
+  const [{ products, pagination }, { categories, total }, filters] = data;
+
+  const requested = typeof sp.category === "string" ? sp.category : undefined;
+  // Noto'g'ri nom yozilsa (?category=xyz), filtr e'tiborsiz qoladi
+  const activeCategory = categories.find((c) => c.name === requested)?.name;
+
+  const sort = parseSort(typeof sp.sort === "string" ? sp.sort : undefined);
+
+  // Pagination havolalarida page'dan boshqa barcha filtrlar saqlanadi
+  const rest = new URLSearchParams(buildProductQuery(sp, { page: undefined }));
   const basePath = rest.size ? `/shop?${rest.toString()}` : "/shop";
 
   return (
@@ -76,7 +73,7 @@ export default async function ShopPage({
                 {activeCategory ?? "Shop all"}
               </h1>
               <p className="mt-2 text-[#6b6b63]">
-                {filtered.length} considered pieces
+                {pagination.total} considered pieces
               </p>
             </div>
             <p className="max-w-sm text-sm text-[#6b6b63] lg:text-right">
@@ -90,8 +87,11 @@ export default async function ShopPage({
           <Suspense>
             <ShopFilters
               categories={categories}
-              total={product.length}
+              total={total}
               activeCategory={activeCategory}
+              sizes={filters.sizes}
+              colors={filters.colors}
+              priceRange={filters.price}
             />
           </Suspense>
 
@@ -102,7 +102,7 @@ export default async function ShopPage({
               </Suspense>
             </div>
 
-            {pageItems.length === 0 ? (
+            {products.length === 0 ? (
               <div className="py-20 text-center text-[#6b6b63]">
                 <p className="text-lg text-black">
                   No pieces match your filters
@@ -116,15 +116,15 @@ export default async function ShopPage({
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
-                {pageItems.map((p) => (
+                {products.map((p) => (
                   <ProductCard key={p.id} {...p} />
                 ))}
               </div>
             )}
 
             <Pagination
-              current={current}
-              total={totalPages}
+              current={pagination.page}
+              total={pagination.totalPages}
               basePath={basePath}
             />
           </div>

@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Product } from "@/data/products";
+import type { CatalogProduct } from "@/lib/catalog";
 import { useShop } from "@/context/shopContext";
 import SizeColorSelector from "./SizeColorSelector";
 import QuantityStepper from "./QuantityStepper";
 
-export default function ProductPurchase({ item }: { item: Product }) {
+export default function ProductPurchase({ item }: { item: CatalogProduct }) {
   const router = useRouter();
   const { addToCart, isWished, toggleWishlist } = useShop();
 

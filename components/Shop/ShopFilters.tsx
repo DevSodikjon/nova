@@ -3,23 +3,31 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { sizes, colors } from "@/data/filters";
-import type { CategoryInfo } from "@/lib/categories";
-
-const MIN_PRICE = 75;
-const MAX_PRICE = 400;
+import type { CategoryInfo } from "@/lib/catalog";
 
 type ShopFiltersProps = {
   categories: CategoryInfo[];
   total: number;
   activeCategory?: string;
+  /** Katalogda haqiqatan mavjud o'lchamlar (/api/filters) */
+  sizes: string[];
+  /** Zaxirasi bor ranglar. Oldin data/filters.ts da qo'lda yozilgan edi va
+   *  sakkiztadan oltitasi hech qanday mahsulotga mos kelmasdi. */
+  colors: { name: string; hex: string }[];
+  priceRange: { min: number; max: number };
 };
 
 export default function ShopFilters({
   categories,
   total,
   activeCategory,
+  sizes,
+  colors,
+  priceRange,
 }: ShopFiltersProps) {
+  // Narx chegaralari ham katalogdan — qo'lda yozilgan 75/400 o'rniga
+  const MIN_PRICE = Math.floor(priceRange.min);
+  const MAX_PRICE = Math.ceil(priceRange.max);
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
