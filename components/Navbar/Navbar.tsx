@@ -2,7 +2,7 @@
 import "@/components/Navbar/Navbar.module.scss";
 import Link from "next/link";
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { headerLinks } from "@/data/navigation";
 import { usePathname } from "next/navigation";
 import { useShop } from "@/context/shopContext";
@@ -12,7 +12,6 @@ import { useAuth } from "@/context/AuthContext";
 const actions = [
   {
     name: "Wishlist",
-    href: "/account/wishlist",
     icon: (
       <svg
         width="17"
@@ -32,7 +31,6 @@ const actions = [
   },
   {
     name: "Cart",
-    href: "cart",
     icon: (
       <svg
         width="17"
@@ -55,7 +53,6 @@ const actions = [
   },
   {
     name: "Account",
-    href: "account",
     icon: (
       <svg
         width="17"
@@ -78,11 +75,30 @@ const actions = [
 
 export default function Navbar() {
   const pathname = usePathname();
-  const [menuOpen, setMenuOpen] = useState(false);
+
+  // Panel ochiqligini u ochilgan route bilan birga saqlaymiz: route o'zgarsa
+  // menuOpen o'z-o'zidan false bo'ladi — effekt va kaskad render kerak emas.
+  const [openAtPath, setOpenAtPath] = useState<string | null>(null);
+  const menuOpen = openAtPath === pathname;
+  const closeMenu = () => setOpenAtPath(null);
   const { user } = useAuth();
   const { cartCount } = useShop();
+  const headerRef = useRef<HTMLElement>(null);
 
-  const hrefs: Record<string, string | undefined> = {
+  // Header tashqarisiga bosilganda yopiladi. Gamburger va panel ichidagi
+  // bosishlar header ichida — ularni o'z handlerlari boshqaradi.
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (!headerRef.current?.contains(e.target as Node)) closeMenu();
+    };
+
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [menuOpen]);
+
+  const hrefs: Record<string, string> = {
     Wishlist: user ? "/account/wishlist" : "/login",
     Cart: "/cart",
     Account: user ? "/account" : "/login",
@@ -93,7 +109,7 @@ export default function Navbar() {
     : "Account";
 
   return (
-    <header className="sticky top-0 z-50 bg-white">
+    <header ref={headerRef} className="sticky top-0 z-50 bg-white">
       <main className="container">
         <div className="header_box flex items-center justify-between py-4 sm:py-[22px]">
           <div className="logo">
@@ -166,30 +182,32 @@ export default function Navbar() {
 
           {/* Mobile / tablet actions: icons only + hamburger */}
           <div className="flex items-center gap-4 lg:hidden">
-            {actions.map((action) =>
-              action.name === "Account" ? (
-                <Link
-                  key={action.name}
-                  href={hrefs}
-                  aria-label={accountLabel}
-                  className="flex items-center justify-center text-black transition-transform duration-200 hover:scale-110 cursor-pointer"
-                >
-                  {action.icon}
-                </Link>
-              ) : (
-                <button
-                  key={action.name}
-                  aria-label={action.name}
-                  className="flex items-center justify-center text-black transition-transform duration-200 hover:scale-110 cursor-pointer"
-                >
-                  {action.icon}
-                </button>
-              ),
-            )}
+            {actions.map((action) => (
+              <Link
+                key={action.name}
+                href={hrefs[action.name]}
+                aria-label={
+                  action.name === "Account"
+                    ? accountLabel
+                    : action.name === "Cart" && cartCount > 0
+                      ? `Cart · ${cartCount}`
+                      : action.name
+                }
+                onClick={closeMenu}
+                className="relative flex items-center justify-center text-black transition-transform duration-200 hover:scale-110 cursor-pointer"
+              >
+                {action.icon}
+                {action.name === "Cart" && cartCount > 0 && (
+                  <span className="absolute -right-2 -top-2 flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-black px-1 text-[10px] font-medium leading-none text-white">
+                    {cartCount > 9 ? "9+" : cartCount}
+                  </span>
+                )}
+              </Link>
+            ))}
             <button
               aria-label="Menu"
               aria-expanded={menuOpen}
-              onClick={() => setMenuOpen((v) => !v)}
+              onClick={() => setOpenAtPath((v) => (v === pathname ? null : pathname))}
               className="flex h-6 w-6 flex-col items-center justify-center gap-[5px] cursor-pointer"
             >
               <span
@@ -230,7 +248,7 @@ export default function Navbar() {
                   <Link
                     key={link.href}
                     href={link.href}
-                    onClick={() => setMenuOpen(false)}
+                    onClick={closeMenu}
                     className={`py-3 text-[18px] font-medium border-b border-black/10 ${isActive ? "text-black" : "text-black/70"}`}
                   >
                     {link.name}
