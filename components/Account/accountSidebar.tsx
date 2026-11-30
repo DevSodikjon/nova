@@ -39,7 +39,10 @@ export default function accountSidebar({
     .toUpperCase();
 
   return (
-    <aside>
+    // min-w-0: grid item'ning standart `min-width:auto` si uni ichidagi
+    // nav'ning to'liq eniga cho'zadi va butun sahifa ekrandan kengayib
+    // ketadi. Nav'dagi overflow-x-auto faqat shundan keyin ishlaydi.
+    <aside className="min-w-0">
       <div className="flex items-center gap-3 pb-6">
         <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#dfe8e2] text-sm font-semibold text-[#3c5048]">
           {initials}
