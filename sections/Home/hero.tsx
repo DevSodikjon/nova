@@ -6,10 +6,16 @@ export default function Hero() {
   return (
     <section className="relative h-screen min-h-[600px] w-full overflow-hidden">
       <div className="container">
+        {/*
+          Rasm 1440x720, model eni bo'yicha ~63% da turadi. Tor ekranda
+          object-cover enini qattiq qirqadi va standart 50% da model o'ng
+          chetdan chiqib ketadi — shuning uchun kadrni o'ngga suramiz.
+          lg dan boshlab qirqish kichik, asl kompozitsiya qoladi.
+        */}
         <img
           src="/Images/Hero_image.svg"
           alt="Model standing beside a floor-to-ceiling window overlooking the coast"
-          className="absolute inset-0 h-full w-full object-cover "
+          className="absolute inset-0 h-full w-full object-cover object-[66%_center] lg:object-center"
         />
 
         <div className="absolute inset-0 bg-gradient-to-r from-black/50 via-black/10 to-transparent" />
