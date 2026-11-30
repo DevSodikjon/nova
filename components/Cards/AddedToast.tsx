@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { product } from "@/data/products";
 import { useShop } from "@/context/shopContext";
 
 export default function AddedToast() {
@@ -20,9 +19,9 @@ export default function AddedToast() {
 
   if (!visible || !lastAdded) return null;
 
-  const { item } = lastAdded;
-  const p = product.find((x) => x.id === item.productId);
-  if (!p) return null;
+  // Nom, o'lcham va miqdor server javobidan keladi — statik `data/products.ts`
+  // dan mahsulotni qayta izlash kerak emas (va u eskirgan bo'lishi mumkin edi)
+  const { line, adjusted } = lastAdded;
 
   return (
     <div
@@ -40,10 +39,16 @@ export default function AddedToast() {
 
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-black">Added to cart</p>
-          <p className="truncate text-sm text-[#6b6b63]">{p.name}</p>
+          <p className="truncate text-sm text-[#6b6b63]">{line.name}</p>
           <p className="text-xs text-[#9a9a92]">
-            {item.size} · {item.color} · Qty {item.qty}
+            {line.size} · {line.color} · Qty {line.qty}
           </p>
+          {/* Server miqdorni zaxiraga tenglashtirgan bo'lsa, aytib qo'yamiz */}
+          {adjusted && (
+            <p className="mt-1 text-xs text-[#8a6d1f]">
+              Only {line.stock} available — quantity adjusted.
+            </p>
+          )}
           <Link
             href="/cart"
             onClick={() => setVisible(false)}

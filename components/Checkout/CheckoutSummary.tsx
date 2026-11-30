@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { money, type CartLine, type CartTotals } from "@/lib/card";
+import { money } from "@/lib/card";
+import type { CartLine, CartTotals } from "@/lib/cart";
 import { ChatIcon, LockIcon, RefreshIcon, ShieldIcon } from "./icons";
 
 type CheckoutSummaryProps = {
@@ -26,25 +27,25 @@ export default function CheckoutSummary({ lines, totals, onPlaceOrder }: Checkou
       </div>
 
       <ul className="mt-6 flex flex-col gap-5">
-        {lines.map(({ item, product: p, lineTotal }) => (
-          <li key={`${item.productId}|${item.color}|${item.size}`} className="flex items-center gap-4">
+        {lines.map((line) => (
+          <li key={line.variantId} className="flex items-center gap-4">
             <div className="relative h-16 w-14 shrink-0">
               <div className="relative h-full w-full overflow-hidden rounded-sm">
-                <Image src={p.images[0]} alt={p.alt} fill sizes="56px" className="object-cover" />
+                <Image src={line.image} alt={line.alt} fill sizes="56px" className="object-cover" />
               </div>
               <span className="absolute -left-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#1c1c1a] text-[10px] font-semibold text-white">
-                {item.qty}
+                {line.qty}
               </span>
             </div>
 
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm text-black">{p.name}</p>
+              <p className="truncate text-sm text-black">{line.name}</p>
               <p className="text-xs text-[#9a9a92]">
-                {item.size} · {item.color}
+                {line.size} · {line.color}
               </p>
             </div>
 
-            <span className="text-sm text-black">{money(lineTotal)}</span>
+            <span className="text-sm text-black">{money(line.lineTotal)}</span>
           </li>
         ))}
       </ul>

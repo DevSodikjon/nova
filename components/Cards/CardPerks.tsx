@@ -1,4 +1,3 @@
-import { FREE_SHIPPING_THRESHOLD } from "@/lib/card";
 
 const iconProps = {
   width: 22,
@@ -11,10 +10,14 @@ const iconProps = {
   strokeLinejoin: "round" as const,
 };
 
-const perks = [
+/**
+ * Bepul yetkazish chegarasi serverdan keladi (`cart.totals.freeShippingThreshold`) —
+ * frontend'da yozib qo'yilsa, backend'dagi qoida o'zgarganda ikkisi ajralib qolardi.
+ */
+const buildPerks = (freeShippingThreshold: number) => [
   {
     title: "Free delivery",
-    text: `On orders over $${FREE_SHIPPING_THRESHOLD}`,
+    text: `On orders over $${freeShippingThreshold}`,
     icon: (
       <svg {...iconProps}>
         <path d="M2 6h11v10H2z" />
@@ -45,10 +48,10 @@ const perks = [
   },
 ];
 
-export default function CardPerks() {
+export default function CardPerks({ freeShippingThreshold }: { freeShippingThreshold: number }) {
   return (
     <div className="grid gap-6 border-t border-black/10 pt-6 sm:grid-cols-3">
-      {perks.map((perk) => (
+      {buildPerks(freeShippingThreshold).map((perk) => (
         <div key={perk.title} className="flex items-start gap-3 text-[#3c5048]">
           {perk.icon}
           <div>

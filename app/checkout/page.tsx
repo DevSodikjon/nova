@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { useShop } from "@/context/shopContext";
-import { buildCardLines } from "@/lib/card";
 import type { PlacedOrder } from "@/lib/checkout";
 import CheckoutView from "@/components/Checkout/CheckoutView";
 import OrderPlaced from "@/components/Checkout/OrderPlaced";
@@ -25,9 +24,8 @@ export default function CheckoutPage() {
 
   if (placed) return <OrderPlaced order={placed} />;
 
-  const lines = buildCardLines(cart);
-
-  if (lines.length === 0) {
+  // Savat serverdan keladi; qatorlar ham, summa ham shundan
+  if (!cart || cart.items.length === 0) {
     return (
       <div className="bg-[#f4f1ea] py-16 sm:py-24">
         <div className="container text-center">
@@ -41,12 +39,36 @@ export default function CheckoutPage() {
     );
   }
 
+  /**
+   * Muammoli savat bilan checkout'ga kirmaymiz.
+   *
+   * `checkoutReady` serverda hisoblanadi (tugagan yoki sotuvdan chiqqan
+   * qator bor-yo'qligi). Buyurtma endpointi yozilganda u ham aynan shu
+   * tekshiruvni tranzaksiya ichida qayta bajaradi — bu yerdagisi faqat
+   * foydalanuvchini formani to'ldirib bekorga vaqt sarflashidan saqlaydi.
+   */
+  if (!cart.checkoutReady) {
+    return (
+      <div className="bg-[#f4f1ea] py-16 sm:py-24">
+        <div className="container text-center">
+          <h1 className="text-3xl font-light text-black">Your cart needs attention</h1>
+          <p className="mt-3 text-[#6b6b63]">
+            Some pieces are no longer available in the quantity you selected.
+          </p>
+          <Link href="/cart" className="mt-6 inline-block rounded-sm bg-[#1c1c1a] px-6 py-3.5 text-sm text-white transition hover:bg-black/85">
+            Review your cart
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   const [firstName = "", ...rest] = (user.displayName ?? "").split(" ");
   const defaults = { email: user.email ?? "", firstName, lastName: rest.join(" ") };
 
   return (
     <CheckoutView
-      lines={lines}
+      cart={cart}
       defaults={defaults}
       onPlaced={(order) => {
         setPlaced(order);

@@ -3,21 +3,46 @@
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { useShop } from "@/context/shopContext";
-import { buildCardLines, getCardTotals } from "@/lib/card";
 import CartList from "@/components/Cards/CardList";
 import OrderSummary from "@/components/Cards/OrderSummary";
 import CartPerks from "@/components/Cards/CardPerks";
 import EmptyCart from "@/components/Cards/EmptyCard";
 
+/** Server bergan muammo kodini odam o'qiydigan matnga aylantiradi. */
+function issueText(issue: string, name: string, stock: number) {
+  if (issue === "UNAVAILABLE") return `${name} is no longer available.`;
+  if (issue === "OUT_OF_STOCK") return `${name} is out of stock.`;
+  return `${name}: only ${stock} left — reduce the quantity to continue.`;
+}
+
 export default function CardPage() {
   const { user } = useAuth();
-  const { cart, ready, setCartQty, removeFromCart } = useShop();
+  const { cart, ready, error, busy, reload, setCartQty, removeFromCart } = useShop();
 
   if (!ready) return null; // ma'lumot yuklanguncha hech narsa ko'rsatmaydi
 
-  const lines = buildCardLines(cart);
-  const totals = getCardTotals(lines);
-  const itemCount = lines.reduce((sum, l) => sum + l.item.qty, 0);
+  // Savat endi serverda: u javob bermasa, bo'sh savat ko'rsatish yolg'on
+  // bo'lardi — odam "savatim yo'qolgan" deb o'ylaydi
+  if (error && !cart) {
+    return (
+      <div className="bg-[#f4f1ea] py-16 sm:py-24">
+        <div className="container text-center">
+          <h1 className="text-3xl font-light text-black">Your cart could not be loaded</h1>
+          <p className="mt-3 text-sm text-[#6b6b63]">{error}</p>
+          <button
+            type="button"
+            onClick={reload}
+            className="mt-6 rounded-sm bg-[#1c1c1a] px-6 py-3.5 text-sm text-white transition hover:bg-black/85"
+          >
+            Try again
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const lines = cart?.items ?? [];
+  const itemCount = cart?.count ?? 0;
 
   return (
     <div className="bg-[#f4f1ea] py-8 sm:py-12">
@@ -33,7 +58,7 @@ export default function CardPage() {
             <h1 className="text-4xl font-light text-black sm:text-5xl">Your cart</h1>
             {itemCount > 0 && (
               <p className="mt-2 text-[#6b6b63]">
-                {itemCount} {itemCount === 1 ? "item" : "items"} reserved for 30 minutes
+                {itemCount} {itemCount === 1 ? "item" : "items"} · saved to your account
               </p>
             )}
           </div>
@@ -53,13 +78,39 @@ export default function CardPage() {
           <EmptyCart signedIn={Boolean(user)} />
         ) : (
           <>
+            {/* Amal yiqilsa (masalan zaxira tugagan bo'lsa) server xabari shu yerda */}
+            {error && (
+              <p className="mt-6 bg-[#f7e3e3] px-5 py-4 text-sm text-red-700">{error}</p>
+            )}
+
+            {/* Serverda aniqlangan muammolar: checkout shular tuzatilmaguncha yopiq */}
+            {cart && cart.issues.length > 0 && (
+              <div className="mt-6 bg-[#f7e3e3] p-5 text-red-700">
+                <p className="text-sm font-semibold">
+                  {cart.issues.length === 1
+                    ? "One item needs your attention"
+                    : `${cart.issues.length} items need your attention`}
+                </p>
+                <ul className="mt-2 flex flex-col gap-1 text-sm">
+                  {cart.issues.map((i) => (
+                    <li key={i.variantId}>{issueText(i.issue, i.name, i.stock)}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_380px] lg:items-start">
               <div className="flex flex-col gap-8">
-                <CartList lines={lines} onQtyChange={setCartQty} onRemove={removeFromCart} />
-                <CartPerks />
+                <CartList
+                  lines={lines}
+                  busy={busy}
+                  onQtyChange={setCartQty}
+                  onRemove={removeFromCart}
+                />
+                {cart && <CartPerks freeShippingThreshold={cart.totals.freeShippingThreshold} />}
               </div>
 
-              <OrderSummary totals={totals} />
+              {cart && <OrderSummary totals={cart.totals} checkoutReady={cart.checkoutReady} />}
             </div>
 
             <div className="mt-10 flex items-start gap-3 bg-[#efe6cf] p-5 text-[#6b5a1f]">

@@ -2,17 +2,12 @@
 
 import Link from "next/link";
 import ProductCard from "@/components/Cards/productCard";
-import { product, type Product } from "@/data/products";
 import { useShop } from "@/context/shopContext";
-import { getStockStatus } from "@/lib/stock";
 
 export default function SavedForLater() {
-  const { wishlist } = useShop();
-
-  const items = wishlist
-    .slice(0, 3)
-    .map((id) => product.find((p) => p.id === id))
-    .filter((p): p is Product => Boolean(p));
+  // Kartalar serverdan keladi: slug'ni statik ro'yxatdan izlash kerak emas
+  const { wishlistItems } = useShop();
+  const items = wishlistItems.slice(0, 3);
 
   if (items.length === 0) return null;
 
@@ -27,7 +22,7 @@ export default function SavedForLater() {
 
       <div className="mt-6 grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((p) => (
-          <ProductCard key={p.id} {...p} stockStatus={getStockStatus(p)} />
+          <ProductCard key={p.id} {...p} />
         ))}
       </div>
     </section>

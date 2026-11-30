@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { deliveryOptions } from "@/data/checkout";
-import { getCardTotals, withShipping, type CartLine } from "@/lib/card";
+import type { Cart } from "@/lib/cart";
 import {
   fieldOrder,
   firstErrorField,
@@ -12,6 +12,7 @@ import {
   isContactComplete,
   validate,
   deliveryRange,
+  withDeliveryCost,
 
   type BoolField,
   type CheckBindings,
@@ -31,7 +32,8 @@ import { CheckCircleIcon, LockIcon } from "./icons";
 type Defaults = { email: string; firstName: string; lastName: string };
 
 type CheckoutViewProps = {
-  lines: CartLine[];
+  /** Server savati: qatorlar ham, summa ham shundan olinadi */
+  cart: Cart;
   defaults: Defaults;
   onPlaced: (order: PlacedOrder) => void;
 };
@@ -58,17 +60,23 @@ function initialData(d: Defaults): CheckoutData {
   };
 }
 
-export default function CheckoutView({ lines, defaults, onPlaced }: CheckoutViewProps) {
+export default function CheckoutView({ cart, defaults, onPlaced }: CheckoutViewProps) {
+  const lines = cart.items;
   const [data, setData] = useState<CheckoutData>(() => initialData(defaults));
   const [touched, setTouched] = useState<Partial<Record<TextField, boolean>>>({});
 
   const errors = validate(data);
   const step = getActiveStep(errors);
 
-  // Summalar: savat summasi + tanlangan yetkazib berish narxi
-  const baseTotals = getCardTotals(lines);
+  // Savat summasi SERVERdan keladi. Tanlangan yetkazish usuli esa hali
+  // serverga aytilmaydi (buyurtma endpointi yo'q), shuning uchun uning narxi
+  // faqat ko'rsatish uchun ustiga qo'yiladi — `withDeliveryCost` izohiga qarang.
+  const baseTotals = cart.totals;
   const option = deliveryOptions.find((o) => o.id === data.delivery) ?? deliveryOptions[0];
-  const totals = withShipping(baseTotals, getShippingCost(option, baseTotals.subtotal));
+  const totals = withDeliveryCost(
+    baseTotals,
+    getShippingCost(option, baseTotals.subtotal, baseTotals.freeShippingThreshold),
+  );
 
   // Bo'limlarga beriladigan ulagichlar
   function field(name: TextField): FieldBindings {
@@ -172,6 +180,7 @@ export default function CheckoutView({ lines, defaults, onPlaced }: CheckoutView
               selected={data.delivery}
               onSelect={(id) => setData((d) => ({ ...d, delivery: id }))}
               subtotal={baseTotals.subtotal}
+              freeShippingThreshold={baseTotals.freeShippingThreshold}
             />
             <PaymentSection field={field} check={check} />
 

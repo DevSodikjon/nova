@@ -14,7 +14,8 @@ export default function ProductPurchase({ item }: { item: CatalogProduct }) {
   const [color, setColor] = useState(item.variants[0]?.color ?? "");
   const [size, setSize] = useState<string | null>(null);
   const [qty, setQty] = useState(1);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
+  const [pending, setPending] = useState(false);
 
   const variant = item.variants.find((v) => v.color === color && v.size === size);
   const wished = isWished(item.id);
@@ -23,27 +24,47 @@ export default function ProductPurchase({ item }: { item: CatalogProduct }) {
     setColor(c);
     setSize(null);
     setQty(1);
-    setMessage("");
+    setMessage(null);
   }
 
   function changeSize(s: string) {
     setSize(s);
     setQty(1);
-    setMessage("");
+    setMessage(null);
   }
 
-  function add(): boolean {
+  /**
+   * Savatga qo'shadi.
+   *
+   * `variantId` yuboriladi: rang va o'lcham matnini serverda qayta izlash
+   * kerak emas, chunki variant allaqachon katalog javobidan tanlangan.
+   */
+  async function add(): Promise<boolean> {
     if (!variant) {
-      setMessage("Please select a size");
+      setMessage({ text: "Please select a size", ok: false });
       return false;
     }
-    const ok = addToCart({ productId: item.id, color, size: variant.size, qty });
-    if (ok) setMessage("Added to cart");
-    return ok;
+
+    setPending(true);
+    const result = await addToCart({ variantId: variant.id, qty });
+    setPending(false);
+
+    if (!result.ok) {
+      // Kirmagan foydalanuvchi /login ga ketdi — xabar ko'rsatishning hojati yo'q
+      if (result.error) setMessage({ text: result.error, ok: false });
+      return false;
+    }
+
+    setMessage(
+      result.adjusted
+        ? { text: `Only ${variant.stock} available — quantity adjusted`, ok: false }
+        : { text: "Added to cart", ok: true },
+    );
+    return true;
   }
 
-  function buyNow() {
-    if (add()) router.push("/cart");
+  async function buyNow() {
+    if (await add()) router.push("/cart");
   }
 
   const stockLine = !variant
@@ -74,15 +95,17 @@ export default function ProductPurchase({ item }: { item: CatalogProduct }) {
         <button
           type="button"
           onClick={add}
-          className="flex items-center justify-center gap-2 rounded-md bg-black py-3.5 text-sm font-medium text-white transition hover:bg-black/85"
+          disabled={pending}
+          className="flex items-center justify-center gap-2 rounded-md bg-black py-3.5 text-sm font-medium text-white transition hover:bg-black/85 disabled:opacity-60"
         >
-          Add to cart
+          {pending ? "Adding…" : "Add to cart"}
         </button>
 
         <button
           type="button"
           onClick={buyNow}
-          className="rounded-md border border-black py-3.5 text-sm font-medium text-black transition hover:bg-black/5"
+          disabled={pending}
+          className="rounded-md border border-black py-3.5 text-sm font-medium text-black transition hover:bg-black/5 disabled:opacity-60"
         >
           Buy now
         </button>
@@ -99,8 +122,8 @@ export default function ProductPurchase({ item }: { item: CatalogProduct }) {
         </button>
 
         {message && (
-          <p className={`text-center text-sm ${message === "Added to cart" ? "text-[#3c5048]" : "text-red-600"}`}>
-            {message}
+          <p className={`text-center text-sm ${message.ok ? "text-[#3c5048]" : "text-red-600"}`}>
+            {message.text}
           </p>
         )}
       </div>

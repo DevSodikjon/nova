@@ -7,15 +7,22 @@ type DeliverySectionProps = {
   selected: DeliveryId;
   onSelect: (id: DeliveryId) => void;
   subtotal: number;
+  /** Serverdan: `cart.totals.freeShippingThreshold` */
+  freeShippingThreshold: number;
 };
 
-export default function DeliverySection({ selected, onSelect, subtotal }: DeliverySectionProps) {
+export default function DeliverySection({
+  selected,
+  onSelect,
+  subtotal,
+  freeShippingThreshold,
+}: DeliverySectionProps) {
   return (
     <CheckoutSection number={3} title="Delivery">
       <div role="radiogroup" aria-label="Delivery method" className="flex flex-col gap-3">
         {deliveryOptions.map((o) => {
           const active = o.id === selected;
-          const cost = getShippingCost(o, subtotal);
+          const cost = getShippingCost(o, subtotal, freeShippingThreshold);
 
           return (
             <label

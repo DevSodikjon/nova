@@ -105,20 +105,20 @@ export default function OrderPlaced({ order }: { order: PlacedOrder }) {
             <h3 className="text-xl font-medium text-black">Your pieces</h3>
 
             <ul className="mt-6 flex flex-col gap-6">
-              {order.lines.map(({ item, product: p, lineTotal }) => (
-                <li key={`${item.productId}|${item.color}|${item.size}`} className="flex items-center gap-5">
+              {order.lines.map((line) => (
+                <li key={line.variantId} className="flex items-center gap-5">
                   <div className="relative h-[85px] w-[68px] shrink-0 overflow-hidden rounded-sm">
-                    <Image src={p.images[0]} alt={p.alt} fill sizes="68px" className="object-cover" />
+                    <Image src={line.image} alt={line.alt} fill sizes="68px" className="object-cover" />
                   </div>
 
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm text-black">{p.name}</p>
+                    <p className="truncate text-sm text-black">{line.name}</p>
                     <p className="text-xs text-[#9a9a92]">
-                      {item.size} · {item.color} · Qty {item.qty}
+                      {line.size} · {line.color} · Qty {line.qty}
                     </p>
                   </div>
 
-                  <span className="text-sm text-black">{money(lineTotal)}</span>
+                  <span className="text-sm text-black">{money(line.lineTotal)}</span>
                 </li>
               ))}
             </ul>

@@ -13,8 +13,6 @@ import { BoxIcon, HeartIcon, PinIcon } from "@/components/Account/icons";
 
 import { useShop } from "@/context/shopContext";
 import { useMe } from "@/lib/me";
-import { product } from "@/data/products";
-import { getStockStatus } from "@/lib/stock";
 
 const statIcons = {
   orders: <BoxIcon />,
@@ -45,16 +43,19 @@ export default function AccountPage() {
       })
     : "";
 
-  const { wishlist } = useShop();
-  const lowCount = wishlist.filter((id) => {
-    const p = product.find((x) => x.id === id);
-    return p && getStockStatus(p) === "Low stock";
-  }).length;
+  const { wishlistItems, wishlistCount } = useShop();
+  // Zaxira holati serverda hisoblanadi (`stockStatus`)
+  const lowCount = wishlistItems.filter((p) => p.stockStatus === "Low stock").length;
 
-  // Buyurtmalar va manzillar backend'dan. Wishlist hali localStorage'da —
-  // u ko'chirilmaguncha brauzerdagi ro'yxat haqiqiy manba bo'lib qoladi.
+  /**
+   * Sonlar backend'dan.
+   *
+   * Wishlist soni `useMe` dagi `stats.wishlist` dan emas, shop kontekstidan
+   * olinadi: yurakcha bosilganda u darhol yangilanadi, `stats` esa faqat
+   * sahifa qayta yuklanganda.
+   */
   function statValue(key: (typeof accountStats)[number]["key"]): number {
-    if (key === "saved") return wishlist.length;
+    if (key === "saved") return wishlistCount;
     if (!me) return 0;
     return key === "orders" ? me.stats.orders : me.stats.addresses;
   }

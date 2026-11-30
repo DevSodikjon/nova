@@ -2,7 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { money, type CartTotals } from "@/lib/card";
+import { money } from "@/lib/card";
+import type { CartTotals } from "@/lib/cart";
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
@@ -13,7 +14,13 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-export default function OrderSummary({ totals }: { totals: CartTotals }) {
+type OrderSummaryProps = {
+  totals: CartTotals;
+  /** Serverda hisoblanadi: savat bo'sh emas va bitta ham muammo yo'q */
+  checkoutReady: boolean;
+};
+
+export default function OrderSummary({ totals, checkoutReady }: OrderSummaryProps) {
   const [message, setMessage] = useState("");
 
   function applyPromo(e: FormEvent<HTMLFormElement>) {
@@ -53,20 +60,37 @@ export default function OrderSummary({ totals }: { totals: CartTotals }) {
         <Row label="Estimated tax" value={money(totals.tax)} />
       </dl>
 
+      {totals.amountToFreeShipping > 0 && (
+        <p className="mt-4 bg-[#dfe8e2] px-4 py-3 text-xs text-[#3c5048]">
+          Add {money(totals.amountToFreeShipping)} more for complimentary delivery.
+        </p>
+      )}
+
       <div className="mt-6 flex items-baseline justify-between border-t border-black/10 pt-6">
         <span className="text-lg font-semibold text-black">Total</span>
         <span className="text-2xl font-semibold text-black">{money(totals.total)}</span>
       </div>
 
-      <Link
-        href="/checkout"
-        className="mt-6 flex items-center justify-center gap-2 rounded-sm bg-[#1c1c1a] py-4 text-sm text-white transition hover:bg-black/85"
-      >
-        Proceed to checkout
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <path d="M5 12h14M13 6l6 6-6 6" />
-        </svg>
-      </Link>
+      {/* Muammoli qator bo'lsa checkout'ga o'tkazmaymiz: server baribir rad qiladi */}
+      {checkoutReady ? (
+        <Link
+          href="/checkout"
+          className="mt-6 flex items-center justify-center gap-2 rounded-sm bg-[#1c1c1a] py-4 text-sm text-white transition hover:bg-black/85"
+        >
+          Proceed to checkout
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
+        </Link>
+      ) : (
+        <button
+          type="button"
+          disabled
+          className="mt-6 flex w-full items-center justify-center gap-2 rounded-sm bg-[#1c1c1a] py-4 text-sm text-white opacity-50"
+        >
+          Proceed to checkout
+        </button>
+      )}
 
       <p className="mt-4 text-center text-xs text-[#9a9a92]">
         Taxes and delivery are calculated based on your destination. Secure payments via encrypted checkout.

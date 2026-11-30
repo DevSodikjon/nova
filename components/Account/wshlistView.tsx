@@ -3,20 +3,25 @@
 import { useState } from "react";
 import Link from "next/link";
 import ProductCard from "@/components/Cards/productCard";
-import type { Product } from "@/data/products";
-import { getStockStatus } from "@/lib/stock";
+import type { WishlistItem } from "@/lib/wishlist";
 import { HeartIcon } from "./icons";
 
 type Filter = "all" | "available" | "low";
 type Sort = "recent" | "price-asc" | "price-desc" | "name";
 
 type WishlistViewProps = {
-  items: Product[];
+  items: WishlistItem[];
   onRemove: (id: string) => void;
   onAddToCart: (id: string) => void;
+  busy?: boolean;
 };
 
-export default function WishlistView({ items, onRemove, onAddToCart }: WishlistViewProps) {
+export default function WishlistView({
+  items,
+  onRemove,
+  onAddToCart,
+  busy = false,
+}: WishlistViewProps) {
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<Sort>("recent");
 
@@ -48,8 +53,9 @@ export default function WishlistView({ items, onRemove, onAddToCart }: WishlistV
     );
   }
 
-  const inStock = items.filter((p) => getStockStatus(p) === "In stock");
-  const low = items.filter((p) => getStockStatus(p) === "Low stock");
+  // `stockStatus` serverda hisoblanadi — oldin chegara brauzerda edi (lib/stock.ts)
+  const inStock = items.filter((p) => p.stockStatus === "In stock");
+  const low = items.filter((p) => p.stockStatus === "Low stock");
 
   const chips: { key: Filter; label: string; count: number }[] = [
     { key: "all", label: "All saved", count: items.length },
@@ -63,7 +69,7 @@ export default function WishlistView({ items, onRemove, onAddToCart }: WishlistV
     if (sort === "price-asc") return a.price - b.price;
     if (sort === "price-desc") return b.price - a.price;
     if (sort === "name") return a.name.localeCompare(b.name);
-    return 0; // "recent": ro'yxat tartibi
+    return 0; // "recent": server tartibi (oxirgi saqlangani birinchi)
   });
 
   return (
@@ -112,20 +118,22 @@ export default function WishlistView({ items, onRemove, onAddToCart }: WishlistV
         <div className="mt-6 grid grid-cols-1 gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
           {visible.map((p) => (
             <div key={p.id}>
-              <ProductCard {...p} stockStatus={getStockStatus(p)} />
+              <ProductCard {...p} />
 
               <div className="mt-4 flex gap-2">
                 <button
                   type="button"
                   onClick={() => onAddToCart(p.id)}
-                  className="flex-1 rounded-sm bg-[#1c1c1a] py-3 text-sm text-white transition hover:bg-black/85"
+                  disabled={busy || !p.inStock}
+                  className="flex-1 rounded-sm bg-[#1c1c1a] py-3 text-sm text-white transition hover:bg-black/85 disabled:opacity-50"
                 >
-                  Add to cart
+                  {p.inStock ? "Add to cart" : "Sold out"}
                 </button>
                 <button
                   type="button"
                   onClick={() => onRemove(p.id)}
-                  className="rounded-sm border border-black/15 bg-white px-6 py-3 text-sm text-black transition hover:bg-black/5"
+                  disabled={busy}
+                  className="rounded-sm border border-black/15 bg-white px-6 py-3 text-sm text-black transition hover:bg-black/5 disabled:opacity-50"
                 >
                   Remove
                 </button>

@@ -1,6 +1,5 @@
-import { FREE_SHIPPING_THRESHOLD } from "@/lib/card";
 import type { DeliveryId, DeliveryOption } from "@/data/checkout";
-import type { CartLine, CartTotals } from "@/lib/card";
+import type { CartLine, CartTotals } from "@/lib/cart";
 
 export type TextField =
   | "email"
@@ -185,9 +184,37 @@ export function getActiveStep(e: Errors): number {
 export const firstErrorField = (e: Errors) => fieldOrder.find((f) => e[f]);
 
 // ---------- Yetkazib berish ----------
-export function getShippingCost(option: DeliveryOption, subtotal: number) {
-  if (option.id === "standard" && subtotal >= FREE_SHIPPING_THRESHOLD) return 0;
+
+/**
+ * Tanlangan usulning narxi.
+ *
+ * Bepul yetkazish chegarasi serverdan keladi (`cart.totals.freeShippingThreshold`) —
+ * shuning uchun u parametr: frontend'da yozib qo'yilsa, backend'dagi qoida
+ * o'zgarganda ikkisi ajralib qolardi.
+ */
+export function getShippingCost(
+  option: DeliveryOption,
+  subtotal: number,
+  freeShippingThreshold: number,
+) {
+  if (option.id === "standard" && subtotal >= freeShippingThreshold) return 0;
   return option.price;
+}
+
+/**
+ * Tanlangan yetkazish usuli bilan summani qayta ko'rsatadi.
+ *
+ * VAQTINCHALIK: bu yagona joy, bu yerda jami summa hali brauzerda qo'shiladi.
+ * Sababi — buyurtma endpointi hali yo'q, ya'ni "yetkazish usuli tanlandi"
+ * degan ma'lumotni serverga aytadigan joy yo'q. Backend tomonda
+ * `computeTotals(lines, shippingOverride)` allaqachon tayyor: checkout
+ * endpointi yozilganda bu funksiya o'chadi va summa server javobidan olinadi.
+ * Shu sababli bu raqamlar faqat KO'RSATISH uchun — ular bilan hech narsa
+ * to'lanmaydi.
+ */
+export function withDeliveryCost(totals: CartTotals, shipping: number): CartTotals {
+  const round2 = (n: number) => Math.round(n * 100) / 100;
+  return { ...totals, shipping, total: round2(totals.subtotal + shipping + totals.tax) };
 }
 
 const shortDate = (d: Date) =>
