@@ -1,4 +1,4 @@
-import { auth } from "@/lib/firebase";
+import { tryFirebaseAuth } from "@/lib/firebase";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
@@ -22,7 +22,9 @@ async function request<T>(
   init: RequestInit,
   forceFreshToken: boolean,
 ): Promise<T> {
-  const user = auth.currentUser;
+  // Firebase sozlanmagan bo'lsa `null` keladi: so'rov anonim ketadi va
+  // backend 401 qaytaradi — sahifani yiqitishdan ko'ra tushunarli.
+  const user = tryFirebaseAuth()?.currentUser ?? null;
 
   const headers = new Headers(init.headers);
   if (init.body) headers.set("content-type", "application/json");
@@ -60,7 +62,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   try {
     return await request<T>(path, init, false);
   } catch (err) {
-    if (err instanceof ApiError && err.status === 401 && auth.currentUser) {
+    if (err instanceof ApiError && err.status === 401 && tryFirebaseAuth()?.currentUser) {
       return request<T>(path, init, true);
     }
     throw err;

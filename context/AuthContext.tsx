@@ -17,7 +17,11 @@ import {
   type User,
 } from "firebase/auth";
 
-import { auth } from "@/lib/firebase";
+import {
+  getFirebaseAuth,
+  isFirebaseConfigured,
+  missingFirebaseEnv,
+} from "@/lib/firebase";
 
 type AuthContextType = {
   user: User | null;
@@ -35,18 +39,33 @@ type AuthContextType = {
 const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  // Qiymatlar build paytida bundle ichiga yoziladi, ya'ni render davomida
+  // o'zgarmaydi.
+  const configured = isFirebaseConfigured();
+
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  // Sozlama bo'lmasa kutadigan narsa yo'q — darhol "chiqqan" holat.
+  const [loading, setLoading] = useState(configured);
 
   useEffect(() => {
-    return onAuthStateChanged(auth, (u) => {
+    // Sozlama yetishmasa butun daraxtni yiqitmaymiz: katalog Firebase'siz
+    // ham ishlaydi (`lib/catalog.ts` uni import qilmaydi). Foydalanuvchi
+    // chiqqan holatda qoladi, sabab esa login'da aniq xabar bo'lib chiqadi.
+    if (!configured) {
+      console.error(
+        `Firebase sozlanmagan — yetishmayapti: ${missingFirebaseEnv().join(", ")}`,
+      );
+      return;
+    }
+
+    return onAuthStateChanged(getFirebaseAuth(), (u) => {
       setUser(u);
       setLoading(false);
     });
-  }, []);
+  }, [configured]);
 
   const login = async (email: string, password: string) => {
-    const cred = await signInWithEmailAndPassword(auth, email, password);
+    const cred = await signInWithEmailAndPassword(getFirebaseAuth(), email, password);
     setUser(cred.user);
   };
 
@@ -56,7 +75,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     email: string,
     password: string,
   ) => {
-    const cred = await createUserWithEmailAndPassword(auth, email, password);
+    const cred = await createUserWithEmailAndPassword(getFirebaseAuth(), email, password);
     await updateProfile(cred.user, {
       displayName: `${firstName} ${lastName}`
     });
@@ -64,7 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = async () => {
-    await signOut(auth);
+    await signOut(getFirebaseAuth());
   };
 
   return (

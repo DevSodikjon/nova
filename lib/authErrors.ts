@@ -10,6 +10,8 @@ export function authErrorMessage(error: unknown): string {
       return "This email is already exist";
     case "auth/weak-password":
       return "Password should be less then 6 characters";
+    case "app/firebase-not-configured":
+      return "Sign-in is unavailable: the app is missing its configuration";
     case "auth/too-many-requests":
       return "too many attampt, try later";
     default:
