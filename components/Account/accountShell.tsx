@@ -3,6 +3,7 @@
 import { useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { useMe } from "@/lib/me";
 import AccountSidebar from "./accountSidebar";
 
 type AccountShellProps = {
@@ -21,6 +22,9 @@ export default function AccountShell({
   children,
 }: AccountShellProps) {
   const { user, loading, logout } = useAuth();
+  // Ism backend'da turadi; Firebase displayName faqat zaxira variant —
+  // u bo'sh bo'lgani uchun yon panelda "Guest" ko'rinardi.
+  const { me } = useMe();
   const router = useRouter();
 
   useEffect(() => {
@@ -55,7 +59,7 @@ export default function AccountShell({
 
         <div className="mt-8 grid gap-8 lg:grid-cols-[260px_1fr]">
           <AccountSidebar
-            name={user.displayName ?? "Guest"}
+            name={me?.user.fullName || user.displayName || "Guest"}
             email={user.email ?? ""}
             onLogout={handleLogout}
           />

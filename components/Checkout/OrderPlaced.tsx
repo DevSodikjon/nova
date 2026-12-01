@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { money } from "@/lib/card";
-import { estimatedText, type Order } from "@/lib/orders";
+import { estimatedText, statusBadge, type Order } from "@/lib/orders";
 import { ChatIcon, PinIcon, TruckIcon } from "./icons";
 
 function formatPlaced(iso: string) {
@@ -73,8 +73,10 @@ export default function OrderPlaced({ order }: { order: Order }) {
               <h2 className="mt-1 text-3xl font-light text-black">{order.id}</h2>
               <p className="mt-1 text-xs text-[#6b6b63]">Placed {formatPlaced(order.placedAt)}</p>
             </div>
+            {/* Holatni server aytadi: to'lov ulanmagani uchun yangi buyurtma
+                "Placed" bo'ladi, "Confirmed" emas */}
             <span className="rounded-full bg-[#dfe8e2] px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#3c5048]">
-              Confirmed
+              {statusBadge[order.status]}
             </span>
           </div>
 

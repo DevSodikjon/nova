@@ -11,8 +11,12 @@ export const accountStats = [
   { key: "addresses", label: "Saved addresses" },
 ] as const;
 
-/** Backend'da hali yo'q maydonlar — `/api/me` telefon va o'lchamni bermaydi. */
+/**
+ * Backend'da hali yo'q yagona maydon.
+ *
+ * Telefon bu yerdan olib tashlandi — u asosiy manzil bilan birga serverdan
+ * keladi. O'lchamni esa `/api/me` bermaydi, shuning uchun hozircha shu yerda.
+ */
 export const accountProfile = {
-  phone: "(917) 555-0138",
   preferredSize: "S / US 4",
 };

@@ -1,18 +1,27 @@
+"use client";
+
 import Link from "next/link";
 import { accountProfile } from "@/data/account";
+import { useAddresses } from "@/lib/me";
 
 type ProfileDetailsProps = {
   fullName: string;
   email: string;
 };
 
-export default function profileDetails({ fullName, email }: ProfileDetailsProps) {
+export default function ProfileDetails({ fullName, email }: ProfileDetailsProps) {
+  // Telefon oldin qattiq yozilgan edi. Backend uni asosiy manzil bilan birga
+  // beradi — manzil yo'q bo'lsa satrni umuman ko'rsatmaymiz, soxta raqam
+  // ko'rsatgandan ko'ra yaxshiroq.
+  const { defaultAddress } = useAddresses();
+
   const rows = [
     { label: "Full name", value: fullName },
     { label: "Email", value: email },
-    { label: "Phone", value: accountProfile.phone },
+    defaultAddress?.phone ? { label: "Phone", value: defaultAddress.phone } : null,
+    // Backend'da bunday maydon yo'q — ulanganda shu satr ham serverdan keladi
     { label: "Preferred size", value: accountProfile.preferredSize },
-  ];
+  ].filter((r): r is { label: string; value: string } => r !== null);
 
   return (
     <section className="rounded-sm border border-black/10 bg-[#fdfcf9] p-6">
