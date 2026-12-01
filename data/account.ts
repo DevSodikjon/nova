@@ -1,29 +1,25 @@
 import { product } from "./products";
 
+/**
+ * Hisob sahifasidagi uch kartaning kaliti va yorlig'i.
+ *
+ * Sonlar backend'dan keladi — buyurtma va manzil soni `useMe` dagi `stats`
+ * dan, wishlist soni shop kontekstidan. Shu sababli bu ro'yxatda qattiq
+ * yozilgan `value`/`note` qolmadi: ular eskirgan raqamlarni ko'rsatardi.
+ */
 export const accountStats = [
-  { key: "orders", label: "Active orders", value: 2, note: "Arriving Oct 5–7" },
-  { key: "saved", label: "Saved pieces", value: 7, note: "2 low in stock" },
-  { key: "addresses", label: "Saved addresses", value: 2, note: "New York · Brooklyn" },
+  { key: "orders", label: "Active orders" },
+  { key: "saved", label: "Saved pieces" },
+  { key: "addresses", label: "Saved addresses" },
 ] as const;
 
+/** Backend'da hali yo'q maydonlar — `/api/me` telefon va o'lchamni bermaydi. */
 export const accountProfile = {
   phone: "(917) 555-0138",
   preferredSize: "S / US 4",
 };
 
-export const defaultAddress = {
-  label: "Home",
-  name: "Maya Chen",
-  street: "42 Mercer Street",
-  city: "New York, NY 10013",
-  country: "United States",
-  phone: "(917) 555-0138",
-};
-
-// export const wishlistIds = product.slice(0, 7).map((p) => p.id);
-
-// export const savedPieces = wishlistIds.slice(0, 3);
-
+/** Buyurtmalar hali backend'ga ulanmagan — vaqtinchalik sinov ma'lumoti. */
 export const recentOrder = {
   id: "NVA-10482",
   status: "In transit",
