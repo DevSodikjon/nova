@@ -1,17 +1,18 @@
 import { CheckIcon } from "@/components/Checkout/icons";
-import type { Order } from "@/data/orders";
 import {
-  formatRange,
+  estimatedText,
   formatShortDateTime,
-  getOrderStatus,
   statusHeadline,
   stepLabels,
   stepOrder,
+  type Order,
 } from "@/lib/orders";
 
 export default function OrderTracking({ order }: { order: Order }) {
-  const status = getOrderStatus(order);
-  const { from, to } = order.estimatedDelivery;
+  // Holatni server aytadi — oldin oxirgi vaqti bor bosqichdan chiqarilardi
+  const { status, tracking, timeline } = order;
+  const estimatedLong = estimatedText(order, "long");
+  const estimatedShort = estimatedText(order, "short");
 
   return (
     <section className="rounded-sm border border-black/10 bg-[#fdfcf9] p-6">
@@ -20,28 +21,37 @@ export default function OrderTracking({ order }: { order: Order }) {
           <p className="text-[10px] font-semibold uppercase tracking-widest text-[#3c5048]">Delivery update</p>
           <h2 className="mt-1 text-2xl font-medium text-black">{statusHeadline[status]}</h2>
           <p className="mt-1 text-sm text-[#6b6b63]">
-            Estimated delivery {formatRange(from, to, "long")} via {order.carrier}
+            {estimatedLong ? `Estimated delivery ${estimatedLong}` : order.delivery.label}
+            {tracking?.carrier && ` via ${tracking.carrier}`}
           </p>
         </div>
 
-        <div className="sm:text-right">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-[#6b6b63]">Tracking number</p>
-          <a
-            href={order.trackingUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-1 inline-block text-sm text-black underline underline-offset-4"
-          >
-            {order.trackingNumber}
-          </a>
-        </div>
+        {/* Kuzatuv raqami jo'natilgandan keyin paydo bo'ladi */}
+        {tracking && (
+          <div className="sm:text-right">
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-[#6b6b63]">Tracking number</p>
+            {tracking.url ? (
+              <a
+                href={tracking.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-1 inline-block text-sm text-black underline underline-offset-4"
+              >
+                {tracking.number}
+              </a>
+            ) : (
+              <p className="mt-1 text-sm text-black">{tracking.number}</p>
+            )}
+          </div>
+        )}
       </div>
 
       <ol className="mt-8 grid grid-cols-5">
         {stepOrder.map((key, i) => {
-          const at = order.timeline[key];
+          const at = timeline[key];
           const done = Boolean(at);
-          const nextDone = i < stepOrder.length - 1 && Boolean(order.timeline[stepOrder[i + 1]]);
+          const nextStep = stepOrder[i + 1];
+          const nextDone = Boolean(nextStep && timeline[nextStep]);
           const first = i === 0;
           const last = i === stepOrder.length - 1;
 
@@ -61,7 +71,7 @@ export default function OrderTracking({ order }: { order: Order }) {
 
               <p className="mt-3 text-xs font-semibold text-black">{stepLabels[key]}</p>
               <p className="mt-1 break-words px-1 text-[11px] text-[#9a9a92]">
-                {at ? formatShortDateTime(at) : `Expected ${formatRange(from, to, "short")}`}
+                {at ? formatShortDateTime(at) : estimatedShort ? `Expected ${estimatedShort}` : "—"}
               </p>
             </li>
           );

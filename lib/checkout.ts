@@ -1,5 +1,4 @@
-import type { DeliveryId, DeliveryOption } from "@/data/checkout";
-import type { CartLine, CartTotals } from "@/lib/cart";
+import type { DeliveryOption } from "@/lib/orders";
 
 export type TextField =
   | "email"
@@ -18,30 +17,17 @@ export type TextField =
 
 export type BoolField = "newsletter" | "saveAddress" | "billingSame";
 
+/**
+ * Forma holati.
+ *
+ * `delivery` — serverdan kelgan usul id'si. Oldin bu uch qiymatli birlashma
+ * edi; ro'yxat backend'ga ko'chgach, uni frontend'da qotirib qo'yishning
+ * ma'nosi qolmadi.
+ */
 export type CheckoutData = Record<TextField, string> &
-  Record<BoolField, boolean> & { delivery: DeliveryId };
+  Record<BoolField, boolean> & { delivery: string };
 
 export type Errors = Partial<Record<TextField, string>>;
-
-
-export type PlacedOrder = {
-  id: string;
-  placedAt: string; // ISO sana
-  email: string;
-  firstName: string;
-  lastName: string;
-  address: {
-    street: string;
-    apartment: string;
-    city: string;
-    state: string;
-    zip: string;
-  };
-  delivery: { label: string; range: string; cost: number };
-  lines: CartLine[]; // buyurtma paytidagi nusxa (savat tozalanadi)
-  totals: CartTotals;
-};
-
 
 
 // Bo'limlarga beriladigan "ulagichlar": maydon qiymati, o'zgartirish va xato
@@ -115,6 +101,25 @@ export function formatValue(name: TextField, v: string) {
   return v;
 }
 
+/**
+ * Karta brendi — faqat KO'RSATISH uchun.
+ *
+ * Buyurtma javobida "Visa ending in 4242" yozilishi uchun kerak. Karta
+ * raqamining o'zi serverga ketmaydi: `placeOrder` ga faqat shu brend va
+ * oxirgi to'rt raqam beriladi, backend esa `last4` ni aynan to'rt raqam
+ * deb tekshiradi.
+ */
+export function cardBrand(cardNumber: string): string {
+  const n = digits(cardNumber);
+  if (/^4/.test(n)) return "Visa";
+  if (/^(5[1-5]|2[2-7])/.test(n)) return "Mastercard";
+  if (/^3[47]/.test(n)) return "Amex";
+  if (/^6(011|5)/.test(n)) return "Discover";
+  return "Card";
+}
+
+export const cardLast4 = (cardNumber: string) => digits(cardNumber).slice(-4);
+
 // ---------- Tekshiruv ----------
 function luhn(num: string) {
   let sum = 0;
@@ -186,13 +191,15 @@ export const firstErrorField = (e: Errors) => fieldOrder.find((f) => e[f]);
 // ---------- Yetkazib berish ----------
 
 /**
- * Tanlangan usulning narxi.
+ * Tanlangan usulning narxi — KO'RSATISH uchun.
  *
- * Bepul yetkazish chegarasi serverdan keladi (`cart.totals.freeShippingThreshold`) —
- * shuning uchun u parametr: frontend'da yozib qo'yilsa, backend'dagi qoida
- * o'zgarganda ikkisi ajralib qolardi.
+ * Haqiqiy summa buyurtma javobida keladi (`POST /api/orders`); bu raqam
+ * faqat tugma bosilgunga qadar ko'rinadi. Hamma kirish qiymati serverdan:
+ * narx va bepul chegara `/api/delivery-options` dan, subtotal esa savat
+ * javobidan. Shuning uchun natija server tomondagi `shippingFor` bilan
+ * bir xil bo'ladi.
  */
-export function getShippingCost(
+export function previewShipping(
   option: DeliveryOption,
   subtotal: number,
   freeShippingThreshold: number,
@@ -202,17 +209,15 @@ export function getShippingCost(
 }
 
 /**
- * Tanlangan yetkazish usuli bilan summani qayta ko'rsatadi.
+ * Yetkazish narxi qo'shilgan jami — bu ham faqat ko'rsatish uchun.
  *
- * VAQTINCHALIK: bu yagona joy, bu yerda jami summa hali brauzerda qo'shiladi.
- * Sababi — buyurtma endpointi hali yo'q, ya'ni "yetkazish usuli tanlandi"
- * degan ma'lumotni serverga aytadigan joy yo'q. Backend tomonda
- * `computeTotals(lines, shippingOverride)` allaqachon tayyor: checkout
- * endpointi yozilganda bu funksiya o'chadi va summa server javobidan olinadi.
- * Shu sababli bu raqamlar faqat KO'RSATISH uchun — ular bilan hech narsa
- * to'lanmaydi.
+ * Soliq yetkazishga bog'liq emas (backend'dagi `computeTotals` ham soliqni
+ * faqat subtotal'dan oladi), shuning uchun bu yerda qayta hisoblanmaydi.
  */
-export function withDeliveryCost(totals: CartTotals, shipping: number): CartTotals {
+export function previewTotals<T extends { subtotal: number; tax: number; total: number }>(
+  totals: T,
+  shipping: number,
+): T {
   const round2 = (n: number) => Math.round(n * 100) / 100;
   return { ...totals, shipping, total: round2(totals.subtotal + shipping + totals.tax) };
 }

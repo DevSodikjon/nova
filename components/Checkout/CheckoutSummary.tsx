@@ -8,6 +8,11 @@ type CheckoutSummaryProps = {
   lines: CartLine[];
   totals: CartTotals;
   onPlaceOrder: () => void;
+  /** So'rov ketyapti — tugma ikki marta bosilmasin */
+  submitting: boolean;
+  /** Server rad etgan sabab (zaxira tugashi, mahsulot sotuvdan chiqishi) */
+  error: string | null;
+  disabled: boolean;
 };
 
 const trust = [
@@ -16,7 +21,14 @@ const trust = [
   { icon: <ChatIcon />, text: "Client care available 8am–8pm EST" },
 ];
 
-export default function CheckoutSummary({ lines, totals, onPlaceOrder }: CheckoutSummaryProps) {
+export default function CheckoutSummary({
+  lines,
+  totals,
+  onPlaceOrder,
+  submitting,
+  error,
+  disabled,
+}: CheckoutSummaryProps) {
   return (
     <aside id="order-summary" className="h-fit rounded-sm border border-black/10 bg-[#fdfcf9] p-6 lg:sticky lg:top-24 ">
       <div className="flex items-start justify-between ">
@@ -70,13 +82,20 @@ export default function CheckoutSummary({ lines, totals, onPlaceOrder }: Checkou
         <span className="text-2xl font-semibold text-black">{money(totals.total)}</span>
       </div>
 
+      {error && (
+        <p role="alert" className="mt-6 rounded-sm bg-[#f8e8e4] px-4 py-3 text-sm text-[#8a2d1c]">
+          {error}
+        </p>
+      )}
+
       <button
         type="button"
         onClick={onPlaceOrder}
-        className="mt-6 flex w-full items-center justify-center gap-2 rounded-sm bg-[#1c1c1a] py-4 text-sm text-white transition hover:bg-black/85"
+        disabled={submitting || disabled}
+        className="mt-6 flex w-full items-center justify-center gap-2 rounded-sm bg-[#1c1c1a] py-4 text-sm text-white transition hover:bg-black/85 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        Place order
-        <LockIcon size={14} />
+        {submitting ? "Placing order…" : "Place order"}
+        {!submitting && <LockIcon size={14} />}
       </button>
 
       <p className="mt-4 text-center text-xs text-[#9a9a92]">

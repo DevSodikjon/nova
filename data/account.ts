@@ -1,5 +1,3 @@
-import { product } from "./products";
-
 /**
  * Hisob sahifasidagi uch kartaning kaliti va yorlig'i.
  *
@@ -17,14 +15,4 @@ export const accountStats = [
 export const accountProfile = {
   phone: "(917) 555-0138",
   preferredSize: "S / US 4",
-};
-
-/** Buyurtmalar hali backend'ga ulanmagan — vaqtinchalik sinov ma'lumoti. */
-export const recentOrder = {
-  id: "NVA-10482",
-  status: "In transit",
-  placedAt: "Sep 29, 2026",
-  delivery: "Oct 5–7",
-  total: 576.72,
-  items: product.slice(0, 3).map((p) => p.id),
 };

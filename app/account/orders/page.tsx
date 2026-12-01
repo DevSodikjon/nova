@@ -1,33 +1,23 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import AccountShell from "@/components/Account/accountShell";
-import { product, type Product } from "@/data/products";
-import type { Order } from "@/data/orders";
-import { redirect } from "next/navigation";
-
 import { money } from "@/lib/card";
-import {
-  formatDate,
-  formatRange,
-  getOrderStatus,
-  getOrderTotals,
-  getOrders,
-  statusBadge,
-} from "@/lib/orders";
+import { estimatedText, formatDate, statusBadge, useOrders, type Order } from "@/lib/orders";
 
 function OrderCard({ order }: { order: Order }) {
-  const status = getOrderStatus(order);
-  const { total } = getOrderTotals(order);
-  const itemCount = order.lines.reduce((sum, l) => sum + l.qty, 0);
+  const estimated = estimatedText(order, "short");
 
-  const items = order.lines
-    .map((l) => product.find((p) => p.id === l.productId))
-    .filter((p): p is Product => Boolean(p));
-
+  // Yetkazilgan bo'lsa haqiqiy sana, aks holda taxminiy oraliq
   const deliveryText =
-    status === "delivered" && order.timeline.delivered
+    order.status === "delivered" && order.timeline.delivered
       ? `Delivered ${formatDate(order.timeline.delivered, { month: "short", day: "numeric" })}`
-      : `Estimated delivery ${formatRange(order.estimatedDelivery.from, order.estimatedDelivery.to, "short")}`;
+      : estimated
+        ? `Estimated delivery ${estimated}`
+        : order.delivery.label;
 
   return (
     <article className="rounded-sm border border-black/10 bg-[#fdfcf9] p-6">
@@ -40,23 +30,29 @@ function OrderCard({ order }: { order: Order }) {
           </p>
         </div>
         <span className="rounded-full bg-[#dfe8e2] px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#3c5048]">
-          {statusBadge[status]}
+          {statusBadge[order.status]}
         </span>
       </div>
 
       <div className="mt-5 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
+          {/* Rasm buyurtma paytidagi nusxadan — katalogdan izlanmaydi */}
           <div className="flex gap-2">
-            {items.map((p) => (
-              <div key={p.id} className="relative h-16 w-14 shrink-0 overflow-hidden rounded-sm">
-                <Image src={p.images[0]} alt={p.alt} fill sizes="56px" className="object-cover" />
+            {order.items.slice(0, 3).map((line) => (
+              <div
+                key={line.variantId ?? `${line.productId}|${line.color}|${line.size}`}
+                className="relative h-16 w-14 shrink-0 overflow-hidden rounded-sm bg-[#f4f1ea]"
+              >
+                {line.image && (
+                  <Image src={line.image} alt={line.name} fill sizes="56px" className="object-cover" />
+                )}
               </div>
             ))}
           </div>
 
           <div className="text-sm text-[#6b6b63]">
             <p>
-              {itemCount} {itemCount === 1 ? "item" : "items"} · Total {money(total)}
+              {order.count} {order.count === 1 ? "item" : "items"} · Total {money(order.totals.total)}
             </p>
             <p className="text-black">{deliveryText}</p>
           </div>
@@ -73,21 +69,57 @@ function OrderCard({ order }: { order: Order }) {
   );
 }
 
-export default async function OrdersPage() {
-  const orders = await getOrders();
+export default function OrdersPage() {
+  const router = useRouter();
+  const { orders, loading, error, reload } = useOrders();
 
-  if (orders.length === 1) redirect(`/account/orders/${orders[0].id}`);
+  // Bitta buyurtma bo'lsa ro'yxatni ko'rsatishning ma'nosi yo'q
+  const onlyId = orders?.length === 1 ? orders[0].id : null;
+  useEffect(() => {
+    if (onlyId) router.replace(`/account/orders/${onlyId}`);
+  }, [onlyId, router]);
+
+  if (loading) {
+    return (
+      <AccountShell title="Orders" subtitle="Loading your orders…">
+        <div className="flex flex-col gap-6">
+          {[0, 1].map((i) => (
+            <div key={i} className="h-40 animate-pulse rounded-sm border border-black/10 bg-[#fdfcf9]" />
+          ))}
+        </div>
+      </AccountShell>
+    );
+  }
+
+  if (error) {
+    return (
+      <AccountShell title="Orders" subtitle="Track and review your purchases.">
+        <div className="rounded-sm border border-black/10 bg-[#fdfcf9] p-8 text-center">
+          <p className="text-sm text-[#6b6b63]">{error}</p>
+          <button
+            type="button"
+            onClick={reload}
+            className="mt-4 rounded-sm bg-[#1c1c1a] px-6 py-3 text-sm text-white transition hover:bg-black/85"
+          >
+            Try again
+          </button>
+        </div>
+      </AccountShell>
+    );
+  }
+
+  const list = orders ?? [];
 
   return (
     <AccountShell
       title="Orders"
       subtitle={
-        orders.length === 0
+        list.length === 0
           ? "Your orders will appear here."
-          : `${orders.length} ${orders.length === 1 ? "order" : "orders"} · track and review your purchases.`
+          : `${list.length} ${list.length === 1 ? "order" : "orders"} · track and review your purchases.`
       }
     >
-      {orders.length === 0 ? (
+      {list.length === 0 ? (
         <div className="flex flex-col gap-6 rounded-sm border border-black/10 bg-[#fdfcf9] p-8 sm:flex-row sm:items-center sm:justify-between sm:p-12">
           <div>
             <h2 className="text-2xl font-light text-black sm:text-3xl">No orders yet.</h2>
@@ -102,7 +134,7 @@ export default async function OrdersPage() {
         </div>
       ) : (
         <div className="flex flex-col gap-6">
-          {orders.map((order) => (
+          {list.map((order) => (
             <OrderCard key={order.id} order={order} />
           ))}
         </div>
@@ -110,4 +142,3 @@ export default async function OrdersPage() {
     </AccountShell>
   );
 }
-

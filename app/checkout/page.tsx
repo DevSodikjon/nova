@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { useShop } from "@/context/shopContext";
-import type { PlacedOrder } from "@/lib/checkout";
+import type { Order } from "@/lib/orders";
 import CheckoutView from "@/components/Checkout/CheckoutView";
 import OrderPlaced from "@/components/Checkout/OrderPlaced";
 
@@ -13,7 +13,7 @@ export default function CheckoutPage() {
   const router = useRouter();
   const { user, loading } = useAuth();
   const { cart, ready, clearCart } = useShop();
-  const [placed, setPlaced] = useState<PlacedOrder | null>(null);
+  const [placed, setPlaced] = useState<Order | null>(null);
 
   // Kirmagan bo'lsa login'ga yuboradi
   useEffect(() => {

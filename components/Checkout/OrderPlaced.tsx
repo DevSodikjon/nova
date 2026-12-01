@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { money } from "@/lib/card";
-import type { PlacedOrder } from "@/lib/checkout";
+import { estimatedText, type Order } from "@/lib/orders";
 import { ChatIcon, PinIcon, TruckIcon } from "./icons";
 
 function formatPlaced(iso: string) {
@@ -20,10 +20,13 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-export default function OrderPlaced({ order }: { order: PlacedOrder }) {
+export default function OrderPlaced({ order }: { order: Order }) {
   const { address: a, delivery, totals } = order;
   const street = a.apartment ? `${a.street}, ${a.apartment}` : a.street;
   const shippingValue = totals.shipping === 0 ? "Complimentary" : money(totals.shipping);
+  // Manzildagi to'liq ism serverdan keladi; salomlashish uchun birinchi so'z
+  const firstName = a.name.split(" ")[0];
+  const estimated = estimatedText(order, "long");
 
   return (
     <div className="bg-[#f4f1ea] py-12 sm:py-16">
@@ -37,7 +40,7 @@ export default function OrderPlaced({ order }: { order: PlacedOrder }) {
           </span>
 
           <p className="mt-4 text-[11px] font-semibold uppercase tracking-widest text-[#3c5048]">Order confirmed</p>
-          <h1 className="mt-3 text-4xl font-light text-black sm:text-6xl">Thank you, {order.firstName}.</h1>
+          <h1 className="mt-3 text-4xl font-light text-black sm:text-6xl">Thank you, {firstName}.</h1>
           <p className="mx-auto mt-4 max-w-lg text-[#6b6b63]">
             Your order is confirmed. We&apos;re preparing each piece with care and will email tracking details as
             soon as it leaves our studio.
@@ -80,9 +83,9 @@ export default function OrderPlaced({ order }: { order: PlacedOrder }) {
               <TruckIcon />
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-widest">Estimated delivery</p>
-                <p className="mt-1 text-lg font-semibold text-black">{delivery.range}</p>
+                <p className="mt-1 text-lg font-semibold text-black">{estimated ?? "To be confirmed"}</p>
                 <p className="text-xs">
-                  {delivery.label} · {delivery.cost === 0 ? "Complimentary" : money(delivery.cost)}
+                  {delivery.label} · {totals.shipping === 0 ? "Complimentary" : money(totals.shipping)}
                 </p>
               </div>
             </div>
@@ -91,9 +94,7 @@ export default function OrderPlaced({ order }: { order: PlacedOrder }) {
               <PinIcon />
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-widest">Shipping to</p>
-                <p className="mt-1 text-base font-semibold text-black">
-                  {order.firstName} {order.lastName}
-                </p>
+                <p className="mt-1 text-base font-semibold text-black">{a.name}</p>
                 <p className="text-xs text-[#6b6b63]">
                   {street} · {a.city}, {a.state} {a.zip}
                 </p>
@@ -105,10 +106,10 @@ export default function OrderPlaced({ order }: { order: PlacedOrder }) {
             <h3 className="text-xl font-medium text-black">Your pieces</h3>
 
             <ul className="mt-6 flex flex-col gap-6">
-              {order.lines.map((line) => (
+              {order.items.map((line) => (
                 <li key={line.variantId} className="flex items-center gap-5">
                   <div className="relative h-[85px] w-[68px] shrink-0 overflow-hidden rounded-sm">
-                    <Image src={line.image} alt={line.alt} fill sizes="68px" className="object-cover" />
+                    <Image src={line.image} alt={line.name} fill sizes="68px" className="object-cover" />
                   </div>
 
                   <div className="min-w-0 flex-1">
@@ -129,7 +130,7 @@ export default function OrderPlaced({ order }: { order: PlacedOrder }) {
             <Row label="Shipping" value={shippingValue} />
             <Row label="Tax" value={money(totals.tax)} />
             <div className="mt-2 flex items-baseline justify-between border-t border-black/10 pt-4">
-              <dt className="text-base font-semibold text-black">Total paid</dt>
+              <dt className="text-base font-semibold text-black">Total</dt>
               <dd className="text-2xl font-semibold text-black">{money(totals.total)}</dd>
             </div>
           </dl>

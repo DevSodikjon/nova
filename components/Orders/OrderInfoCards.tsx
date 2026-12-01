@@ -2,9 +2,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { PinIcon } from "@/components/Account/icons";
 import { TruckIcon } from "@/components/Checkout/icons";
-import type { Order } from "@/data/orders";
 import { money } from "@/lib/card";
-import { formatDate, formatRange, getOrderTotals } from "@/lib/orders";
+import { estimatedText, formatDate, type Order } from "@/lib/orders";
 
 const CardIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -13,7 +12,16 @@ const CardIcon = () => (
   </svg>
 );
 
-function InfoCard({ icon, title, lines }: { icon: ReactNode; title: string; lines: string[] }) {
+function InfoCard({
+  icon,
+  title,
+  lines,
+}: {
+  icon: ReactNode;
+  title: string;
+  /** Bo'sh qiymatlar tashlab yuboriladi: ma'lumot yo'q bo'lsa satr ham yo'q */
+  lines: (string | null | undefined | false)[];
+}) {
   return (
     <div className="rounded-sm border border-black/10 bg-[#fdfcf9] p-5">
       <div className="flex items-center gap-3 text-[#3c5048]">
@@ -21,8 +29,8 @@ function InfoCard({ icon, title, lines }: { icon: ReactNode; title: string; line
         <h3 className="text-sm font-semibold text-black">{title}</h3>
       </div>
       <div className="mt-4 flex flex-col gap-1 text-xs text-[#6b6b63]">
-        {lines.map((line) => (
-          <p key={line}>{line}</p>
+        {lines.filter(Boolean).map((line) => (
+          <p key={String(line)}>{line}</p>
         ))}
       </div>
     </div>
@@ -30,37 +38,45 @@ function InfoCard({ icon, title, lines }: { icon: ReactNode; title: string; line
 }
 
 export function OrderInfoCards({ order }: { order: Order }) {
-  const { address: a, payment, carrier, trackingNumber, estimatedDelivery: d } = order;
-  const totals = getOrderTotals(order);
-  const shortTracking = `${trackingNumber.slice(0, 4)}...${trackingNumber.slice(-4)}`;
+  const { address: a, payment, tracking, totals } = order;
+
+  const street = a.apartment ? `${a.street}, ${a.apartment}` : a.street;
+
+  /**
+   * To'lov hali ulanmagan.
+   *
+   * Buyurtma `paidAt` siz yaratiladi, karta ma'lumoti esa ixtiyoriy va faqat
+   * ko'rsatish uchun. Shuning uchun karta yo'q bo'lsa "to'lov kutilmoqda"
+   * deyiladi — bo'sh "ending in" satri emas.
+   */
+  const paymentLines = payment
+    ? [
+        payment.brand ? `${payment.brand} ending in ${payment.last4}` : `Ending in ${payment.last4}`,
+        payment.name,
+        payment.paidAt
+          ? `Paid ${formatDate(payment.paidAt, { month: "short", day: "numeric", year: "numeric" })}`
+          : "Payment pending",
+        `${money(totals.total)} USD`,
+      ]
+    : ["Payment pending", `${money(totals.total)} USD`];
+
+  // Kuzatuv raqami jo'natilgandan keyin paydo bo'ladi
+  const deliveryLines = [
+    tracking?.carrier ?? order.delivery.label,
+    totals.shipping === 0 ? "Complimentary delivery" : `${money(totals.shipping)} delivery`,
+    tracking ? `Tracking: ${tracking.number.slice(0, 4)}...${tracking.number.slice(-4)}` : null,
+    estimatedText(order, "short") && `Expected ${estimatedText(order, "short")}`,
+  ];
 
   return (
     <div className="grid gap-4 md:grid-cols-3">
       <InfoCard
         icon={<PinIcon size={20} />}
         title="Shipping address"
-        lines={[a.name, a.street, `${a.city}, ${a.state} ${a.zip}`, a.country]}
+        lines={[a.name, street, `${a.city}, ${a.state} ${a.zip}`, a.country]}
       />
-      <InfoCard
-        icon={<CardIcon />}
-        title="Payment method"
-        lines={[
-          `${payment.brand} ending in ${payment.last4}`,
-          payment.name,
-          `Paid ${formatDate(payment.paidAt, { month: "short", day: "numeric", year: "numeric" })}`,
-          `${money(totals.total)} USD`,
-        ]}
-      />
-      <InfoCard
-        icon={<TruckIcon size={20} />}
-        title="Delivery information"
-        lines={[
-          carrier,
-          order.shipping === 0 ? "Complimentary delivery" : `${money(order.shipping)} delivery`,
-          `Tracking: ${shortTracking}`,
-          `Expected ${formatRange(d.from, d.to, "short")}`,
-        ]}
-      />
+      <InfoCard icon={<CardIcon />} title="Payment method" lines={paymentLines} />
+      <InfoCard icon={<TruckIcon size={20} />} title="Delivery information" lines={deliveryLines} />
     </div>
   );
 }

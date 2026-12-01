@@ -1,12 +1,22 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
-import { product, type Product } from "@/data/products";
-import { recentOrder as order } from "@/data/account";
+import { money } from "@/lib/card";
+import { estimatedText, formatDate, statusBadge, useOrders } from "@/lib/orders";
 
-export default function recentOrder() {
-  const items = order.items
-    .map((id) => product.find((p) => p.id === id))
-    .filter((p): p is Product => Boolean(p));
+export default function RecentOrder() {
+  const { orders, loading } = useOrders();
+
+  if (loading) {
+    return <div className="h-44 animate-pulse rounded-sm border border-black/10 bg-[#fdfcf9]" />;
+  }
+
+  // Backend yangisini birinchi qilib beradi
+  const order = orders?.[0];
+  if (!order) return null;
+
+  const estimated = estimatedText(order, "short");
 
   return (
     <section className="rounded-sm border border-black/10 bg-[#fdfcf9] p-6">
@@ -16,26 +26,32 @@ export default function recentOrder() {
           <h2 className="mt-1 text-2xl font-light text-black">{order.id}</h2>
         </div>
         <span className="rounded-full bg-[#dfe8e2] px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#3c5048]">
-          {order.status}
+          {statusBadge[order.status]}
         </span>
       </div>
 
       <div className="mt-5 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           <div className="flex gap-2">
-            {items.map((p) => (
-              <div key={p.id} className="relative h-16 w-16 shrink-0 overflow-hidden rounded-sm">
-                <Image src={p.images[0]} alt={p.alt} fill sizes="64px" className="object-cover" />
+            {order.items.slice(0, 3).map((line) => (
+              <div
+                key={line.variantId ?? `${line.productId}|${line.color}|${line.size}`}
+                className="relative h-16 w-16 shrink-0 overflow-hidden rounded-sm bg-[#f4f1ea]"
+              >
+                {line.image && (
+                  <Image src={line.image} alt={line.name} fill sizes="64px" className="object-cover" />
+                )}
               </div>
             ))}
           </div>
 
           <div className="text-sm text-[#6b6b63]">
             <p>
-              Placed {order.placedAt} · {items.length} items
+              Placed {formatDate(order.placedAt, { month: "short", day: "numeric", year: "numeric" })} ·{" "}
+              {order.count} {order.count === 1 ? "item" : "items"}
             </p>
-            <p className="text-black">Estimated delivery {order.delivery}</p>
-            <p>Total ${order.total.toFixed(2)}</p>
+            {estimated && <p className="text-black">Estimated delivery {estimated}</p>}
+            <p>Total {money(order.totals.total)}</p>
           </div>
         </div>
 

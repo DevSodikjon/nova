@@ -1,26 +1,26 @@
 "use client";
 
 import { useState } from "react";
-import { deliveryOptions } from "@/data/checkout";
 import type { Cart } from "@/lib/cart";
 import {
+  cardBrand,
+  cardLast4,
   fieldOrder,
   firstErrorField,
   formatValue,
   getActiveStep,
-  getShippingCost,
   isContactComplete,
+  previewShipping,
+  previewTotals,
   validate,
-  deliveryRange,
-  withDeliveryCost,
-
   type BoolField,
   type CheckBindings,
   type CheckoutData,
   type FieldBindings,
-  type PlacedOrder,
   type TextField,
 } from "@/lib/checkout";
+import { placeOrder, useDeliveryOptions, type Order } from "@/lib/orders";
+import { ApiError } from "@/lib/api";
 import CheckoutSteps from "./CheckoutSteps";
 import ContactSection from "./ContactSection";
 import ShippingSection from "./ShippingSection";
@@ -35,7 +35,7 @@ type CheckoutViewProps = {
   /** Server savati: qatorlar ham, summa ham shundan olinadi */
   cart: Cart;
   defaults: Defaults;
-  onPlaced: (order: PlacedOrder) => void;
+  onPlaced: (order: Order) => void;
 };
 
 function initialData(d: Defaults): CheckoutData {
@@ -56,7 +56,8 @@ function initialData(d: Defaults): CheckoutData {
     newsletter: true,
     saveAddress: true,
     billingSame: true,
-    delivery: "standard",
+    // Server ro'yxati kelgach birinchi usulga almashadi
+    delivery: "",
   };
 }
 
@@ -65,18 +66,31 @@ export default function CheckoutView({ cart, defaults, onPlaced }: CheckoutViewP
   const [data, setData] = useState<CheckoutData>(() => initialData(defaults));
   const [touched, setTouched] = useState<Partial<Record<TextField, boolean>>>({});
 
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const { options, error: optionsError } = useDeliveryOptions();
+
   const errors = validate(data);
   const step = getActiveStep(errors);
 
-  // Savat summasi SERVERdan keladi. Tanlangan yetkazish usuli esa hali
-  // serverga aytilmaydi (buyurtma endpointi yo'q), shuning uchun uning narxi
-  // faqat ko'rsatish uchun ustiga qo'yiladi — `withDeliveryCost` izohiga qarang.
+  // Tanlov holatda saqlanmaguncha ro'yxatning birinchisi amal qiladi.
+  // Ilgari "standard" qattiq yozilgan edi; endi qaysi usullar borligini
+  // server biladi. Buni effect ichida holatga yozish keraksiz: tanlangan
+  // qiymatni shu yerda hisoblash yetarli.
+  const selectedId = data.delivery || options?.[0]?.id || "";
+
+  // Savat summasi serverdan keladi. Tanlangan usulning narxi faqat
+  // KO'RSATISH uchun ustiga qo'yiladi: haqiqiy summani buyurtma javobi
+  // aytadi va mijoz uni yubormaydi.
   const baseTotals = cart.totals;
-  const option = deliveryOptions.find((o) => o.id === data.delivery) ?? deliveryOptions[0];
-  const totals = withDeliveryCost(
-    baseTotals,
-    getShippingCost(option, baseTotals.subtotal, baseTotals.freeShippingThreshold),
-  );
+  const option = options?.find((o) => o.id === selectedId) ?? null;
+  const totals = option
+    ? previewTotals(
+        baseTotals,
+        previewShipping(option, baseTotals.subtotal, baseTotals.freeShippingThreshold),
+      )
+    : baseTotals;
 
   // Bo'limlarga beriladigan ulagichlar
   function field(name: TextField): FieldBindings {
@@ -115,28 +129,53 @@ export default function CheckoutView({ cart, defaults, onPlaced }: CheckoutViewP
     }
   }
 
-  function placeOrder() {
-  if (!validateAll()) return;
-  const id = `NVA-${Math.floor(10000 + Math.random() * 90000)}`;
+  /**
+   * Buyurtmani serverga yuboradi.
+   *
+   * Summa tanada YO'Q: narx DB'dagi mahsulotdan, yetkazish puli esa
+   * serverdagi ro'yxatdan olinadi. Karta raqami ham yuborilmaydi — faqat
+   * brend va oxirgi to'rt raqam, ular ham buyurtmani ko'rsatish uchun.
+   */
+  async function submitOrder() {
+    if (!validateAll() || !option || submitting) return;
 
-  onPlaced({
-    id,
-    placedAt: new Date().toISOString(),
-    email: data.email,
-    firstName: data.firstName,
-    lastName: data.lastName,
-    address: {
-      street: data.address,
-      apartment: data.apartment,
-      city: data.city,
-      state: data.state,
-      zip: data.zip,
-    },
-    delivery: { label: option.label, range: deliveryRange(option), cost: totals.shipping },
-    lines,
-    totals,
-  });
-}
+    setSubmitting(true);
+    setSubmitError(null);
+
+    try {
+      const { order } = await placeOrder({
+        email: data.email,
+        deliveryId: option.id,
+        shipping: {
+          firstName: data.firstName,
+          lastName: data.lastName,
+          street: data.address,
+          apartment: data.apartment,
+          city: data.city,
+          state: data.state,
+          zip: data.zip,
+          phone: data.phone,
+        },
+        saveAddress: data.saveAddress,
+        payment: {
+          brand: cardBrand(data.cardNumber),
+          last4: cardLast4(data.cardNumber),
+          name: data.cardName,
+        },
+      });
+
+      onPlaced(order);
+    } catch (err) {
+      // Zaxira tugashi yoki mahsulot sotuvdan chiqishi shu yerda chiqadi:
+      // server tranzaksiya ichida qayta tekshiradi va sababini aytadi.
+      setSubmitError(
+        err instanceof ApiError
+          ? err.message
+          : "Order could not be placed. Please try again.",
+      );
+      setSubmitting(false);
+    }
+  }
 
   return (
     <>
@@ -177,7 +216,8 @@ export default function CheckoutView({ cart, defaults, onPlaced }: CheckoutViewP
             <ContactSection field={field} check={check} />
             <ShippingSection field={field} check={check} />
             <DeliverySection
-              selected={data.delivery}
+              options={options ?? []}
+              selected={selectedId}
               onSelect={(id) => setData((d) => ({ ...d, delivery: id }))}
               subtotal={baseTotals.subtotal}
               freeShippingThreshold={baseTotals.freeShippingThreshold}
@@ -195,7 +235,14 @@ export default function CheckoutView({ cart, defaults, onPlaced }: CheckoutViewP
             </button>
           </form>
 
-          <CheckoutSummary lines={lines} totals={totals} onPlaceOrder={placeOrder} />
+          <CheckoutSummary
+            lines={lines}
+            totals={totals}
+            onPlaceOrder={submitOrder}
+            submitting={submitting}
+            error={submitError ?? optionsError}
+            disabled={!option}
+          />
         </div>
       </div>
     </>
