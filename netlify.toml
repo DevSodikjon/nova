@@ -5,3 +5,9 @@
 [build.environment]
   # Next.js 16 Node 20.9+ talab qiladi; LTS ga qotirib qo'yamiz
   NODE_VERSION = "22"
+
+  # NEXT_PUBLIC_* qiymatlarini Next.js ataylab client bundle ichiga yozadi, ya'ni
+  # ularning build natijasida uchrashi kutilgan holat, sizib chiqish emas. Bularsiz
+  # secrets scanner deploy'ni to'xtatadi. Haqiqiy maxfiy kalitlar (prefikssizlari)
+  # avvalgidek tekshiriladi.
+  SECRETS_SCAN_OMIT_KEYS = "NEXT_PUBLIC_FIREBASE_API_KEY,NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,NEXT_PUBLIC_FIREBASE_PROJECT_ID,NEXT_PUBLIC_FIREBASE_APP_ID"
