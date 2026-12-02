@@ -105,6 +105,16 @@ export const getAddresses = () => apiGet<{ addresses: Address[] }>("/api/me/addr
 export const createAddress = (data: Omit<Address, "id">) =>
   apiSend<{ address: Address }>("POST", "/api/me/addresses", data);
 
+/**
+ * Manzilni tahrirlaydi.
+ *
+ * Backend qisman tanani qabul qiladi, shuning uchun faqat o'zgargan
+ * maydonlarni yuborish ham mumkin. `isDefault: true` yuborilsa, eski
+ * asosiy manzildan belgi serverda o'zi olinadi.
+ */
+export const updateAddress = (id: string, data: Partial<Omit<Address, "id">>) =>
+  apiSend<{ address: Address }>("PATCH", `/api/me/addresses/${id}`, data);
+
 export const deleteAddress = (id: string) => apiSend<void>("DELETE", `/api/me/addresses/${id}`);
 
 /** Manzillar ro'yxati. Backend tartiblab beradi: asosiysi birinchi. */

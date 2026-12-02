@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useAddresses } from "@/lib/me";
 import { PinIcon } from "./icons";
 
-export default function defaultAddress() {
+export default function DefaultAddress() {
   const { defaultAddress: a, loading, error } = useAddresses();
 
   return (

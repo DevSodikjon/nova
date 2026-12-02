@@ -15,8 +15,8 @@ const links = [
   { label: "Personal Information", href: "/account", icon: UserIcon },
   { label: "Orders", href: "/account/orders", icon: BoxIcon },
   { label: "Wishlist", href: "/account/wishlist", icon: HeartIcon },
-  { label: "Saved Addresses", href: "/addresses", icon: PinIcon },
-  { label: "Settings", href: "/settings", icon: GearIcon },
+  { label: "Saved Addresses", href: "/account/addresses", icon: PinIcon },
+  { label: "Settings", href: "/account/settings", icon: GearIcon },
 ];
 
 type AccountSidebarProps = {
@@ -25,7 +25,7 @@ type AccountSidebarProps = {
   onLogout: () => void;
 };
 
-export default function accountSidebar({
+export default function AccountSidebar({
   name,
   email,
   onLogout,
